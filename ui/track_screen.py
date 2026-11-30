@@ -1,11 +1,13 @@
 import os
 import sys
+import math
 import subprocess
 import threading
 import arcade
 from ui import theme
-from ui import shadow
-from ui.menu import draw_title
+from ui import settings
+from ui import fx
+from ui.widgets import Button, Menu, header, hint, chip, chip_width
 
 FORMATS = [".mp3", ".wav", ".ogg", ".flac", ".m4a"]
 MIN_SECONDS = 30
@@ -48,36 +50,6 @@ def format_time(seconds):
     return str(seconds // 60) + ":" + str(seconds % 60).zfill(2)
 
 
-class Button:
-    def __init__(self, text, x, y, width=260, height=56):
-        self.text = text
-        self.x = x
-        self.y = y
-        self.width = width
-        self.height = height
-
-    def contains(self, px, py):
-        return (self.x - self.width / 2 <= px <= self.x + self.width / 2
-                and self.y - self.height / 2 <= py <= self.y + self.height / 2)
-
-    def draw(self, filled=True, size=16):
-        t = theme.get_theme()
-        left = self.x - self.width / 2
-        right = self.x + self.width / 2
-        bottom = self.y - self.height / 2
-        top = self.y + self.height / 2
-        shadow.box(left, right, bottom, top, 5)
-        if filled:
-            arcade.draw_lrbt_rectangle_filled(left, right, bottom, top, t["accent"])
-            text_color = t["background"]
-        else:
-            arcade.draw_lrbt_rectangle_filled(left, right, bottom, top, t["panel"])
-            arcade.draw_lrbt_rectangle_outline(left, right, bottom, top, t["line"], 3)
-            text_color = t["text"]
-        arcade.draw_text(self.text, self.x, self.y, text_color, size, font_name=theme.FONT,
-                         bold=True, anchor_x="center", anchor_y="center")
-
-
 class TrackLoadView(arcade.View):
     def __init__(self, on_ready, on_back=None, generate=None, on_map=None):
         super().__init__()
@@ -92,28 +64,40 @@ class TrackLoadView(arcade.View):
         self.thread_result = None
         self.thread_error = ""
         self.picked_path = None
-        self.dot_timer = 0
+        self.time = 0.0
+        self.state_time = 0.0
+        self.mouse = (0, 0)
         self.difficulty = "normal"
         self.seed = 1
-        self.choose_button = Button("ВЫБРАТЬ ФАЙЛ", 0, 0, 230)
-        self.variant_button = Button("ЕЩЁ ВАРИАНТ", 0, 0, 230)
-        self.map_button = Button("КАРТА", 0, 0, 230)
-        self.play_button = Button("ИГРАТЬ", 0, 0, 230)
-        self.difficulty_buttons = {}
-        for d in DIFFICULTIES:
-            self.difficulty_buttons[d] = Button(DIFFICULTY_NAMES[d], 0, 0, 150, 40)
+        self.choose_button = Button("ВЫБРАТЬ ФАЙЛ", w=230, h=54, action=self.open_dialog, delay=0.2)
+        self.variant_button = Button("ЕЩЁ ВАРИАНТ", w=210, h=54, action=self.next_variant)
+        self.map_button = Button("КАРТА", w=170, h=54, action=self.open_map, color=theme.FORM_COLORS["ship"])
+        self.play_button = Button("ИГРАТЬ", w=210, h=60, style="primary", action=self.play, size=19)
+        self.menu = Menu([self.choose_button])
 
     def place_buttons(self):
         w = self.window.width
-        h = self.window.height
-        row = [self.choose_button, self.variant_button, self.map_button, self.play_button]
-        for i, b in enumerate(row):
-            b.x = w / 2 + (i - 1.5) * 250
-            b.y = 140
-        for i, d in enumerate(DIFFICULTIES):
-            b = self.difficulty_buttons[d]
-            b.x = w / 2 + (i - 1) * 170
-            b.y = h - 270
+        done = self.state == "done"
+        row = [self.choose_button]
+        if done:
+            row = [self.choose_button, self.variant_button]
+            if self.on_map:
+                row.append(self.map_button)
+            row.append(self.play_button)
+        total = sum(b.w for b in row) + 20 * (len(row) - 1)
+        x = w / 2 - total / 2
+        for b in row:
+            b.x = x + b.w / 2
+            b.y = 96
+            x += b.w + 20
+        old = self.menu.buttons
+        self.menu.buttons = row
+        if row != old:
+            self.menu.index = len(row) - 1 if done else 0
+            for b in row:
+                if b not in old:
+                    b.delay = self.time + 0.05
+        self.menu.refresh()
 
     def on_show_view(self):
         self.place_buttons()
@@ -124,7 +108,15 @@ class TrackLoadView(arcade.View):
     def busy(self):
         return self.state in ("dialog", "working")
 
+    def set_state(self, state):
+        self.state = state
+        self.state_time = self.time
+        self.place_buttons()
+
     def open_dialog(self):
+        if self.busy():
+            return
+
         def worker():
             try:
                 out = subprocess.run([sys.executable, "-c", DIALOG_CODE],
@@ -132,7 +124,7 @@ class TrackLoadView(arcade.View):
                 self.picked_path = out.stdout.strip()
             except Exception:
                 self.picked_path = ""
-        self.state = "dialog"
+        self.set_state("dialog")
         threading.Thread(target=worker, daemon=True).start()
 
     def set_file(self, path):
@@ -141,7 +133,7 @@ class TrackLoadView(arcade.View):
         self.seed = 1
         self.error = check_file(path)
         if self.error:
-            self.state = "error"
+            self.set_state("error")
             return
         self.start_generation()
 
@@ -152,8 +144,8 @@ class TrackLoadView(arcade.View):
                 from generator.level_builder import generate_level
                 generate = generate_level
             except Exception:
-                self.state = "error"
                 self.error = "Генератор не запустился. Установите библиотеки: pip install -r requirements.txt"
+                self.set_state("error")
                 return
 
         path = self.path
@@ -174,29 +166,30 @@ class TrackLoadView(arcade.View):
 
         self.thread_result = None
         self.thread_error = ""
-        self.state = "working"
+        self.set_state("working")
         threading.Thread(target=worker, daemon=True).start()
 
     def on_update(self, delta_time):
-        self.dot_timer += delta_time
+        self.time += delta_time
+        self.menu.update(delta_time)
         if self.state == "dialog" and self.picked_path is not None:
             path = self.picked_path
             self.picked_path = None
             if path:
                 self.set_file(path)
             else:
-                self.state = "error" if self.error else ("done" if self.result else "empty")
+                self.set_state("error" if self.error else ("done" if self.result else "empty"))
         if self.state == "working":
             if self.thread_error:
-                self.state = "error"
                 self.error = self.thread_error
+                self.set_state("error")
             elif self.thread_result is not None:
                 self.error = check_duration(self.thread_result["duration"])
                 if self.error:
-                    self.state = "error"
+                    self.set_state("error")
                 else:
                     self.result = self.thread_result
-                    self.state = "done"
+                    self.set_state("done")
 
     def set_difficulty(self, difficulty):
         if difficulty == self.difficulty or self.busy():
@@ -206,95 +199,137 @@ class TrackLoadView(arcade.View):
             self.start_generation()
 
     def next_variant(self):
+        if self.busy() or self.result is None:
+            return
         self.seed += 1
         self.start_generation()
 
-    def draw_info_line(self, label, value, y):
+    def open_map(self):
+        if self.state == "done" and self.on_map:
+            self.on_map(self.result["level"])
+
+    def play(self):
+        if self.state == "done":
+            self.on_ready(self.path, self.result)
+
+    def difficulty_rects(self):
+        cx = self.window.width / 2
+        y = self.window.height - 196
+        total = sum(chip_width(DIFFICULTY_NAMES[d]) for d in DIFFICULTIES) + 12 * (len(DIFFICULTIES) - 1)
+        x = cx - total / 2
+        rects = []
+        for d in DIFFICULTIES:
+            w = chip_width(DIFFICULTY_NAMES[d])
+            rects.append((d, x, y, w))
+            x += w + 12
+        return rects
+
+    def draw_stat(self, l, b, w, label, value, color, delay):
         t = theme.get_theme()
-        left = self.window.width / 2 - 220
-        arcade.draw_text(label, left, y, t["text_soft"], 14, font_name=theme.FONT, bold=True)
-        arcade.draw_text(value, left + 240, y, t["text"], 14, font_name=theme.FONT, bold=True)
+        k = fx.appear(self.time - self.state_time, delay)
+        if k <= 0:
+            return
+        b -= 16 * (1 - k)
+        fx.glass(l, b, w, 92, 18, shadow=False)
+        fx.text(label, l + 18, b + 64, fx.with_alpha(t["text_soft"], 255 * k), 10, theme.FONT, bold=True)
+        fx.text(value, l + 18, b + 24, fx.with_alpha(color, 255 * k), 26, theme.FONT_TITLE)
+
+    def draw_wave(self, cx, cy, width, strength):
+        t = theme.get_theme()
+        bars = 48
+        bw = width / bars
+        for i in range(bars):
+            x = cx - width / 2 + i * bw
+            phase = self.time * 4 + i * 0.45
+            level = (0.25 + 0.75 * abs(math.sin(phase) * math.sin(phase * 0.37 + 1.3))) * strength
+            level *= 0.6 + 0.4 * fx.pulse(self.time + i * 0.01)
+            h = 8 + 70 * level
+            if t["fx"]:
+                fx.vertical_gradient(x, cy - h / 2, bw - 3, h, t["accent2"], t["accent"])
+            else:
+                arcade.draw_lrbt_rectangle_filled(x, x + bw - 3, cy - h / 2, cy + h / 2, t["accent"])
 
     def on_draw(self):
-        self.clear(theme.get_theme()["background"])
+        self.clear()
         t = theme.get_theme()
         w = self.window.width
         h = self.window.height
-        draw_title(self, "ЗАГРУЗКА ТРЕКА", "MP3, WAV, OGG, FLAC, M4A — от 30 секунд до 10 минут")
+        fx.background.draw(self.time, (self.mouse[0] - w / 2) * 0.6, 40)
+        header(self, "ТРЕК", "MP3, WAV, OGG, FLAC, M4A · от 30 секунд до 10 минут", self.time)
 
-        left = w / 2 - 330
-        right = w / 2 + 330
-        bottom = 200
-        top = h - 230
-        shadow.box(left, right, bottom, top, 10)
-        arcade.draw_lrbt_rectangle_filled(left, right, bottom, top, t["panel"])
-        arcade.draw_lrbt_rectangle_outline(left, right, bottom, top, t["line"], 2)
+        for d, x, y, cw in self.difficulty_rects():
+            chip(x, y, DIFFICULTY_NAMES[d], t["accent"], d == self.difficulty)
 
-        for d in DIFFICULTIES:
-            self.difficulty_buttons[d].draw(filled=(d == self.difficulty), size=13)
+        pl = w / 2 - 360
+        pw = 720
+        pb = 150
+        ph = h - 380
+        k = fx.appear(self.time, 0.1)
+        fx.glass(pl, pb - 20 * (1 - k), pw, ph, 26)
+        cx = w / 2
+        cy = pb + ph / 2
+        since = self.time - self.state_time
 
-        cy = (top - 70 + bottom) / 2
-        if self.state == "empty":
-            arcade.draw_text("Трек не выбран", w / 2, cy, t["text_soft"], 18,
-                             font_name=theme.FONT, bold=True, anchor_x="center")
-        elif self.state == "dialog":
-            arcade.draw_text("Выберите файл в открывшемся окне", w / 2, cy, t["text_soft"], 16,
-                             font_name=theme.FONT, bold=True, anchor_x="center")
+        if self.state in ("empty", "dialog"):
+            r = 46 + 4 * fx.pulse(self.time)
+            if t["fx"]:
+                fx.glow_circle(cx, cy + 30, r, t["accent"], 50, 24)
+            arcade.draw_circle_outline(cx, cy + 30, r, t["accent"], 3)
+            arcade.draw_line(cx, cy + 12, cx, cy + 50, t["text"], 4)
+            arcade.draw_polygon_filled([(cx - 14, cy + 38), (cx + 14, cy + 38), (cx, cy + 56)], t["text"])
+            label = "Выберите файл в открывшемся окне" if self.state == "dialog" else "Выберите трек"
+            fx.text(label, cx, cy - 40, t["text"], 18, theme.FONT_TITLE, anchor_x="center")
+            fx.text("Уровень построится под его ритм", cx, cy - 64, t["text_soft"], 12, theme.FONT, bold=True,
+                    anchor_x="center")
         elif self.state == "working":
-            dots = "." * (int(self.dot_timer * 3) % 4)
-            arcade.draw_text("Анализ трека и генерация уровня" + dots, w / 2, cy + 20, t["text"], 18,
-                             font_name=theme.FONT, bold=True, anchor_x="center")
-            arcade.draw_text(os.path.basename(self.path) + " · вариант " + str(self.seed), w / 2, cy - 15,
-                             t["text_soft"], 14, font_name=theme.FONT, anchor_x="center")
-            bar_left = w / 2 - 150
-            pos = (self.dot_timer * 150) % 300
-            arcade.draw_lrbt_rectangle_filled(bar_left, bar_left + 300, cy - 50, cy - 42, t["bar_back"])
-            arcade.draw_lrbt_rectangle_filled(bar_left + pos, min(bar_left + pos + 60, bar_left + 300),
-                                              cy - 50, cy - 42, t["accent"])
+            self.draw_wave(cx, cy + 20, pw - 120, 1.0)
+            dots = "." * (int(self.time * 3) % 4)
+            fx.text("Анализ ритма и генерация уровня" + dots, cx, cy - 56, t["text"], 16, theme.FONT_TITLE,
+                    anchor_x="center")
+            fx.text(os.path.basename(self.path) + "  ·  вариант " + str(self.seed), cx, cy - 80, t["text_soft"], 12,
+                    theme.FONT, bold=True, anchor_x="center")
         elif self.state == "done":
             r = self.result
             level = r["level"]
-            arcade.draw_text(r["file_name"], w / 2, cy + 70, t["text"], 18,
-                             font_name=theme.FONT, bold=True, anchor_x="center")
-            self.draw_info_line("ТЕМП", str(round(r["bpm"])) + " BPM", cy + 25)
-            self.draw_info_line("ДЛИТЕЛЬНОСТЬ", format_time(r["duration"]), cy - 5)
-            self.draw_info_line("ПРЕПЯТСТВИЙ", str(len(level.obstacles)), cy - 35)
-            self.draw_info_line("ПОРТАЛОВ", str(len(level.portals)), cy - 65)
-            self.draw_info_line("ВАРИАНТ", "№ " + str(self.seed), cy - 95)
+            fx.title(r["file_name"][:40], cx, pb + ph - 56, t["text"], 20, t["accent"], anchor_x="center")
+            fx.text(DIFFICULTY_NAMES[self.difficulty] + "  ·  вариант " + str(self.seed), cx, pb + ph - 80,
+                    t["text_soft"], 12, theme.FONT, bold=True, anchor_x="center")
+            sw = (pw - 60 - 3 * 14) / 4
+            stats = [("ТЕМП", str(round(r["bpm"])), t["accent"]),
+                     ("ДЛИТЕЛЬНОСТЬ", format_time(r["duration"]), t["text"]),
+                     ("ПРЕПЯТСТВИЙ", str(len(level.obstacles)), t["accent2"]),
+                     ("ПОРТАЛОВ", str(len(level.portals)), t["good"])]
+            for i, (label, value, color) in enumerate(stats):
+                self.draw_stat(pl + 30 + i * (sw + 14), cy - 70, sw, label, value, color, 0.05 + i * 0.07)
+            self.draw_wave(cx, pb + 46, pw - 120, 0.35)
         elif self.state == "error":
-            arcade.draw_text(self.error, w / 2, cy, t["accent"], 15,
-                             font_name=theme.FONT, bold=True, anchor_x="center",
-                             width=600, multiline=True, align="center")
+            if t["fx"]:
+                fx.glow_circle(cx, cy + 34, 30, t["accent2"], 70, 20)
+            arcade.draw_circle_outline(cx, cy + 34, 30, t["accent2"], 3)
+            fx.text("!", cx, cy + 34, t["accent2"], 26, theme.FONT_TITLE, anchor_x="center", anchor_y="center")
+            fx.text(self.error, cx, cy - 20, t["text"], 14, theme.FONT, bold=True, anchor_x="center",
+                    width=600, multiline=True, align="center")
 
-        self.choose_button.draw(filled=False)
-        if self.state == "done":
-            self.variant_button.draw(filled=False)
-            if self.on_map:
-                self.map_button.draw(filled=False)
-            self.play_button.draw(filled=True)
-        arcade.draw_text("1 2 3 — сложность   Esc — назад", 24, 24, t["text_soft"], 12,
-                         font_name=theme.FONT, bold=True)
+        self.menu.draw(self.time)
+        hint(self, "1 2 3 — сложность   Esc — назад")
+
+    def on_mouse_motion(self, x, y, dx, dy):
+        self.mouse = (x, y)
+        self.menu.on_mouse_motion(x, y)
 
     def on_mouse_press(self, x, y, button, modifiers):
         if self.busy():
             return
-        for d in DIFFICULTIES:
-            if self.difficulty_buttons[d].contains(x, y):
+        for d, l, cy, cw in self.difficulty_rects():
+            if l <= x <= l + cw and abs(y - cy) <= 14:
                 self.set_difficulty(d)
                 return
-        if self.choose_button.contains(x, y):
-            self.open_dialog()
-        elif self.state == "done":
-            if self.variant_button.contains(x, y):
-                self.next_variant()
-            elif self.on_map and self.map_button.contains(x, y):
-                self.on_map(self.result["level"])
-            elif self.play_button.contains(x, y):
-                self.on_ready(self.path, self.result)
+        self.menu.on_mouse_press(x, y)
 
     def on_key_press(self, key, modifiers):
         if key == arcade.key.T:
             theme.toggle_theme()
+            settings.save()
         elif key == arcade.key.KEY_1:
             self.set_difficulty("easy")
         elif key == arcade.key.KEY_2:
@@ -303,5 +338,5 @@ class TrackLoadView(arcade.View):
             self.set_difficulty("hard")
         elif key == arcade.key.ESCAPE and self.on_back and not self.busy():
             self.on_back()
-        elif key == arcade.key.ENTER and self.state == "done":
-            self.on_ready(self.path, self.result)
+        elif not self.busy():
+            self.menu.on_key_press(key)

@@ -38,8 +38,17 @@ class App:
 
     def show_menu(self):
         self.stop_game()
-        self.window.show_view(MainMenuView(self.play, self.show_forms_only,
-                                           self.show_settings, arcade.exit))
+        self.window.show_view(MainMenuView(self.play, self.show_forms_only, self.show_settings, arcade.exit,
+                                           on_map=self.open_map, last_track=self.last_track()))
+
+    def last_track(self):
+        if self.level is None or not self.track_path:
+            return None
+        return {"name": os.path.basename(self.track_path), "bpm": self.level.bpm}
+
+    def open_map(self):
+        level = self.level if self.level is not None else make_demo_level()
+        self.window.show_view(LevelViewerView(level, self.show_menu))
 
     def show_settings(self):
         self.window.show_view(SettingsView(self.show_menu))

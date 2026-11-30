@@ -8,6 +8,7 @@ from ui import settings
 from ui import form_view
 from ui import object_view
 from ui import shadow
+from ui import fx
 from core import physics
 from core.game_loop import GameSession
 from music.loader import TrackPlayer
@@ -56,6 +57,7 @@ class GameView(arcade.View):
         self.pieces = []
         self.flash = 0.0
         self.flash_color = (255, 255, 255)
+        self.trail = []
 
     # --- жизненный цикл ---
 
@@ -132,10 +134,11 @@ class GameView(arcade.View):
         return x - s.player.x + PLAYER_SCREEN_X, y - s.floor + GROUND_SCREEN_Y
 
     def on_draw(self):
-        self.clear(theme.get_theme()["background"])
+        self.clear()
         t = theme.get_theme()
         s = self.session
         p = s.player
+        fx.background.draw(s.time, p.x)
         w = self.window.width
         h = self.window.height
 
@@ -145,7 +148,7 @@ class GameView(arcade.View):
             right = min(w, self.to_screen(end, 0)[0])
             if left < right:
                 object_view.draw_ceiling(left, right, ceil_y, h)
-        object_view.draw_ground(w, GROUND_SCREEN_Y)
+        object_view.draw_ground(w, GROUND_SCREEN_Y, p.x)
 
         if self.flash > 0:
             alpha = int(120 * self.flash / 0.35)
@@ -179,16 +182,29 @@ class GameView(arcade.View):
                 height = s.ceiling - p.y - p.height
                 if height < 200:
                     shadow.ground(sx, ceil_y - 2, 60 * (1 - height / 300))
+            color = theme.get_form_color(p.form_name)
+            if t["fx"]:
+                self.trail.append((sx, sy))
+                self.trail = self.trail[-12:]
+                for i, (tx, ty) in enumerate(self.trail[:-1]):
+                    k = (i + 1) / len(self.trail)
+                    size = 14 * k
+                    back = (len(self.trail) - 1 - i) * 9
+                    arcade.draw_lrbt_rectangle_filled(sx - back - size / 2, sx - back + size / 2,
+                                                      ty - size / 2, ty + size / 2, fx.with_alpha(color, 150 * k))
+                fx.glow(sx - 25, sy - 25, 50, 50, 6, color, 55, 18)
             form_view.draw_form(p.form_name, sx, sy, physics.BLOCK, p.angle)
 
         for piece in self.pieces:
             half = piece.size / 2
+            if t["fx"]:
+                fx.glow_circle(piece.x, piece.y, half, piece.color, 60, 8)
             arcade.draw_lrbt_rectangle_filled(piece.x - half, piece.x + half,
                                               piece.y - half, piece.y + half, piece.color)
 
         self.hud.draw(s.percent(), self.attempt, p.form_name)
-        hint = "Пробел / ↑ / ЛКМ — прыжок, удерживать — лететь   Esc — пауза   T — тема"
-        arcade.draw_text(hint, 24, 24, t["text_soft"], 12, font_name=theme.FONT, bold=True)
+        fx.text("Пробел — прыжок   Esc — пауза", 24, 22, fx.with_alpha(t["text_soft"], 170), 11, theme.FONT,
+                bold=True)
         if self.music.error:
             arcade.draw_text(self.music.error, w - 24, 24, t["accent"], 12, font_name=theme.FONT,
                              bold=True, anchor_x="right")
