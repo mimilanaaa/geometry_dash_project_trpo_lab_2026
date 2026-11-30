@@ -4,6 +4,7 @@ from ui import theme
 OFFSET = 6
 
 SHADOWS = {
+    "neon": (8, 0, 30, 120),
     "swiss": (60, 40, 30, 70),
     "noir": (0, 0, 0, 190),
 }
