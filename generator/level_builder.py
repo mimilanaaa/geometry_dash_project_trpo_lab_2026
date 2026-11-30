@@ -21,26 +21,22 @@ from core import physics
 from generator.level_format import Level, Obstacle, Portal, ObjectType, FormType, PortalType
 from music.beat_detect import analyze_track
 
-SCROLL_SPEED = 500.0          # базовая скорость; у каждой сложности своя, см. DIFFICULTIES
+SCROLL_SPEED = 500.0
 FLOOR_Y = 100.0
 BLOCK = physics.BLOCK
-CEILING_Y = FLOOR_Y + physics.SHIP_CEILING     # потолок корабля и перевёрнутой гравитации
-CELLS = int(physics.SHIP_CEILING // BLOCK)     # клеток между полом и потолком (11)
+CEILING_Y = FLOOR_Y + physics.SHIP_CEILING
+CELLS = int(physics.SHIP_CEILING // BLOCK)
 MIN_SAFE_GAP = 0.45
 PORTAL_HEIGHT = 300.0
 
-INTRO = 2.0                   # первые секунды без препятствий
-OUTRO = 1.0                   # последние секунды без препятствий
-CLEAR_BEFORE_PORTAL = 0.6     # от последнего препятствия до портала
-SETTLE_AFTER_PORTAL = 1.0     # от портала до первого препятствия: долететь до пола или потолка
-MIN_SPECIAL_BEATS = 8         # короче этого секция корабля или гравитации не ставится
+INTRO = 2.0
+OUTRO = 1.0
+CLEAR_BEFORE_PORTAL = 0.6
+SETTLE_AFTER_PORTAL = 1.0
+MIN_SPECIAL_BEATS = 8
 
-# Вершина прыжка наступает чуть позже, чем игрок доходит до объекта бита (JUMP_LEAD_TIME).
-# Паттерны куба сдвигаются на эту разницу, чтобы прыжок ровно в бит был в середине окна.
 APEX_SHIFT = physics.CUBE_JUMP_SPEED / physics.CUBE_GRAVITY - physics.JUMP_LEAD_TIME
 
-# Паттерны куба: (сдвиг по x в клетках от бита, тип, высота в клетках над опорой).
-# Блок не начинается раньше чем за полклетки до бита — иначе прыжок в бит врезается в его бок.
 PATTERNS = {
     "spike":          [(0, "spike", 0)],
     "spike2":         [(-0.5, "spike", 0), (0.5, "spike", 0)],
@@ -62,16 +58,7 @@ RECOVERY = {
     "spike_on_block": 0.6,
 }
 
-# Профили сложности.
-#   speed     — скорость прокрутки, px/с. Чем быстрее, тем шире окно у тройного шипа:
-#               при 500 — около 20 мс (почти нереально), при 550 — около 45, при 600 — около 80
-#   step      — препятствие ставится на каждый step-й бит
-#   min_gap   — но не чаще, чем раз в столько секунд
-#   cube      — веса паттернов в обычной секции куба
-#   upside    — веса паттернов в перевёрнутой секции (шипы на потолке)
-#   ship      — ворота корабля: высота прохода в клетках, на сколько клеток проход
-#               может сместиться между воротами, шаг по битам и доля ворот с шипами
-#   lengths   — длина секций в битах
+
 DIFFICULTIES = {
     "easy": {
         "speed": 500.0, "step": 2, "min_gap": 0.72,
@@ -141,12 +128,10 @@ class LevelPlan:
         self.speed = cfg["speed"]
         self.obstacles = []
         self.portals = []
-        self.mode = "cube"          # cube / ship / upside
-        self.last = -10.0           # бит последнего препятствия
-        self.free_from = INTRO      # раньше этого времени препятствия не ставим
-        self.gate_lo = 1            # нижняя клетка прохода у прошлых ворот корабля
-
-    # --- объекты ---
+        self.mode = "cube"
+        self.last = -10.0
+        self.free_from = INTRO
+        self.gate_lo = 1
 
     def add(self, kind, x, y, flip=False):
         props = {"flip": True} if flip else {}
@@ -155,7 +140,7 @@ class LevelPlan:
 
     def add_portal(self, time, portal_type, form=FormType.CUBE):
         if portal_type == PortalType.GRAVITY_NORMAL:
-            y = CEILING_Y - BLOCK * 2.4      # игрок подходит к нему по потолку
+            y = CEILING_Y - BLOCK * 2.4
         elif portal_type == PortalType.GRAVITY_FLIP:
             y = FLOOR_Y
         else:
@@ -167,13 +152,8 @@ class LevelPlan:
         names = list(weights)
         return self.rng.choices(names, weights=[weights[n] for n in names])[0]
 
-    # --- переходы ---
 
     def switch_to(self, kind, beats):
-        """Ставит портал на первый бит, до которого успели закончиться препятствия.
-
-        Возвращает биты секции после портала.
-        """
         for i, beat in enumerate(beats):
             if beat - self.last < CLEAR_BEFORE_PORTAL or beat < self.free_from:
                 continue
@@ -191,8 +171,6 @@ class LevelPlan:
             print(f"  [+] Портал: {SECTION_NAMES[kind]} на {beat:.2f} сек.")
             return beats[i + 1:]
         return []
-
-    # --- секции ---
 
     def section(self, kind, beats):
         if kind != self.mode:
@@ -227,29 +205,23 @@ class LevelPlan:
             return 0.95
 
         if motif == "stair_down":
-            # Обратная лестница. Ступени дают несколько вариантов траектории.
             for i in range(3):
                 self.add("block", x + i * cell * 1.35, floor + (2 - i) * cell)
             self.add("spike", x + 4.8 * cell, floor)
             return 0.95
 
         if motif == "tunnel":
-            # Потолок на высоте 2 клеток: по земле можно пробежать, прыгать внутри нельзя.
-            # Оставляем открытый вход и выход, чтобы тоннель читался визуально.
             for i in range(4):
                 self.add("block", x + (i + 1) * cell, floor + 2 * cell)
-            # Низкий наземный шип за выходом требует немедленного прыжка.
             self.add("spike", x + 6.4 * cell, floor)
             return 1.25
 
         if motif == "platform_run":
-            # Разорванные платформы: короткий ритм «прыжок — приземление — прыжок».
             self.add("block", x + 1.4 * cell, floor + cell)
             self.add("block", x + 3.1 * cell, floor + cell)
             self.add("spike", x + 4.8 * cell, floor)
             return 1.05
 
-        # Короткая крыша с проёмом в центре: меняется высота безопасного маршрута.
         self.add("block", x + cell, floor + 2 * cell)
         self.add("block", x + 2 * cell, floor + 2 * cell)
         self.add("block", x + 4 * cell, floor + 2 * cell)
@@ -265,8 +237,6 @@ class LevelPlan:
             if i % cfg["step"] != 0 or beat < self.free_from or beat - self.last < gap:
                 continue
 
-            # Структурные мотивы появляются не на каждом бите: они создают узнаваемые
-            # игровые фразы между обычными ритмическими препятствиями.
             if (not upside and beat >= motif_cooldown
                     and self.rng.random() < cfg.get("motif_chance", 0.0)):
                 span = self.add_motif(beat, upside=False)
@@ -294,7 +264,6 @@ class LevelPlan:
             if i % ship["step"] != 0 or beat < self.free_from or beat - self.last < ship["min_gap"]:
                 continue
 
-            # Ширина прохода слегка меняется блоками по секции, а не остаётся одинаковой.
             base_gap = ship["gap"]
             if gate and gate % 5 == 0:
                 base_gap = min(CELLS - 2, base_gap + 1)
@@ -305,8 +274,6 @@ class LevelPlan:
             if gate == 0:
                 lo = 1
             else:
-                # Чередуем направление смещения, чтобы коридор образовывал волну,
-                # но не прыгал случайно на всю высоту за одни ворота.
                 delta = self.rng.randint(1, max(1, ship["shift"])) * direction
                 lo = self.gate_lo + delta
                 if lo < 1 or lo > top_lo:
@@ -319,7 +286,6 @@ class LevelPlan:
             for cell in range(lo + base_gap, CELLS):
                 self.add("block", x, FLOOR_Y + cell * BLOCK)
 
-            # Шипы — только на более высоких сложностях и не на каждом препятствии.
             if gate > 1 and self.rng.random() < ship["spikes"]:
                 if self.rng.random() < 0.5:
                     self.add("spike", x, FLOOR_Y + lo * BLOCK)
