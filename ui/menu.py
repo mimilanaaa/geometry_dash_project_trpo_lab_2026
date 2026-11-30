@@ -22,6 +22,7 @@ class FormSelectView(arcade.View):
         self.mouse = (0, 0)
 
     def on_show_view(self):
+        theme.clear_palette()
         self.time = 0.0
 
     def card_rect(self, i):

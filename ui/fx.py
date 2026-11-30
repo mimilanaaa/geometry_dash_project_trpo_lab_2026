@@ -186,7 +186,7 @@ def rounded_gradient(l, b, w, h, r, c1, c2, vertical=False, alpha=255):
         mask = Image.new("L", (qw, qh), 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, qw - 1, qh - 1], int(min(r, qw / 2, qh / 2)), fill=255)
         arr[:, :, 3] = np.asarray(mask)
-        return make_texture(Image.fromarray(arr, "RGBA"), key)
+        return make_texture(Image.fromarray(arr), key)
 
     arcade.draw_texture_rect(textures.get(key, make), arcade.LBWH(l, b, w, h), color=with_alpha((255, 255, 255), alpha))
 
@@ -215,7 +215,7 @@ def gradient_texture(c1, c2):
         for i in range(3):
             arr[:, :, i] = (c1[i] * (1 - k) + c2[i] * k).astype("uint8")
         arr[:, :, 3] = 255
-        return make_texture(Image.fromarray(arr, "RGBA"), key)
+        return make_texture(Image.fromarray(arr), key)
 
     return textures.get(key, make)
 
@@ -235,15 +235,15 @@ def vertical_texture(top, bottom):
         for i in range(3):
             arr[:, :, i] = (top[i] * (1 - k) + bottom[i] * k).astype("uint8")[:, None]
         arr[:, :, 3] = 255
-        return make_texture(Image.fromarray(arr, "RGBA"), key)
+        return make_texture(Image.fromarray(arr), key)
 
     return textures.get(key, make)
 
 
-def vertical_gradient(l, b, w, h, top, bottom):
+def vertical_gradient(l, b, w, h, top, bottom, alpha=255):
     if w <= 0 or h <= 0:
         return
-    arcade.draw_texture_rect(vertical_texture(top, bottom), arcade.LBWH(l, b, w, h))
+    arcade.draw_texture_rect(vertical_texture(top, bottom), arcade.LBWH(l, b, w, h), alpha=int(alpha))
 
 
 def progress_bar(l, b, w, h, value, c1, c2):
@@ -280,7 +280,7 @@ class Background:
             })
 
     def build(self, t, w, h):
-        key = (t["name"], w, h)
+        key = (t["name"], t.get("palette", ""), w, h)
         if key in self.images:
             return self.images[key]
         top = t["bg_top"]
@@ -290,20 +290,35 @@ class Background:
         for i in range(3):
             arr[:, :, i] = top[i] * (1 - k) + bottom[i] * k
         if t["blobs"]:
-            glow_img = Image.new("RGB", (w, h), (0, 0, 0))
+            # пятна света считаем в четверть размера — так в 10 раз быстрее, а после размытия не видно разницы
+            sw, sh = max(1, w // 4), max(1, h // 4)
+            glow_img = Image.new("RGB", (sw, sh), (0, 0, 0))
             g = ImageDraw.Draw(glow_img)
             spots = [(0.64, -0.28, 0.53, 0.86), (-0.23, 0.53, 0.62, 0.86), (0.31, 0.35, 0.39, 0.55)]
-            for (sx, sy, sw, sh), c in zip(spots, t["blobs"]):
-                g.ellipse([w * sx, h * sy, w * (sx + sw), h * (sy + sh)], fill=c)
-            glow_img = glow_img.filter(ImageFilter.GaussianBlur(min(w, h) / 6))
+            for (sx, sy, sw2, sh2), c in zip(spots, t["blobs"]):
+                g.ellipse([sw * sx, sh * sy, sw * (sx + sw2), sh * (sy + sh2)], fill=tuple(c))
+            glow_img = glow_img.filter(ImageFilter.GaussianBlur(min(sw, sh) / 6)).resize((w, h), Image.BILINEAR)
             arr += np.asarray(glow_img, dtype="float32")
-            rnd = np.random.default_rng(3)
-            arr += rnd.normal(0, 2.2, arr.shape[:2])[:, :, None]
-        img = Image.fromarray(np.clip(arr, 0, 255).astype("uint8"), "RGB")
-        blurred = img.filter(ImageFilter.GaussianBlur(22))
+            arr += self.noise(w, h)
+        img = Image.fromarray(np.clip(arr, 0, 255).astype("uint8"))
+        small = img.resize((max(1, w // 2), max(1, h // 2)), Image.BILINEAR)
+        blurred = small.filter(ImageFilter.GaussianBlur(11)).resize((w, h), Image.BILINEAR)
         result = (make_texture(img, ("bg",) + key), blurred)
         self.images[key] = result
         return result
+
+    def noise(self, w, h):
+        key = ("noise", w, h)
+        if key not in self.images:
+            rnd = np.random.default_rng(3)
+            self.images[key] = rnd.normal(0, 2.2, (h, w)).astype("float32")[:, :, None]
+        return self.images[key]
+
+    def warm(self, names):
+        """Заранее строит фоны палитр уровня, чтобы смена цвета в игре не подтормаживала."""
+        win = window()
+        for name in names:
+            self.build(theme.palette_theme(name), win.width, win.height)
 
     def draw(self, time=0.0, offset=0.0, dim=0):
         t = theme.get_theme()
@@ -313,8 +328,11 @@ class Background:
         if not t["fx"]:
             win.clear(color=t["background"])
             return
+        old, k = theme.fading()
+        if old is not None:
+            arcade.draw_texture_rect(self.build(old, w, h)[0], arcade.LBWH(0, 0, w, h))
         tex, _ = self.build(t, w, h)
-        arcade.draw_texture_rect(tex, arcade.LBWH(0, 0, w, h))
+        arcade.draw_texture_rect(tex, arcade.LBWH(0, 0, w, h), alpha=int(255 * k))
         speeds = (0.08, 0.18, 0.34)
         span = w + 400
         for sq in self.squares:
@@ -323,25 +341,25 @@ class Background:
             s = sq["s"]
             arcade.draw_lrbt_rectangle_outline(x, x + s, y, y + s, (255, 255, 255, sq["a"]), 2)
         if dim:
-            arcade.draw_lrbt_rectangle_filled(0, w, 0, h, (12, 4, 40, dim))
+            arcade.draw_lrbt_rectangle_filled(0, w, 0, h, theme.darker(t["bg_top"], 0.5) + (dim,))
 
-    def blurred(self):
+    def blurred(self, t=None):
         win = window()
-        return self.build(theme.get_theme(), win.width, win.height)[1]
+        return self.build(t or theme.get_theme(), win.width, win.height)[1]
 
 
 background = Background()
 
 
-def glass_texture(l, b, w, h, r):
-    t = theme.get_theme()
+def glass_texture(l, b, w, h, r, t=None):
+    t = t or theme.get_theme()
     win = window()
     ql = int(l) // 3 * 3
     qb = int(b) // 3 * 3
-    key = ("glass", t["name"], win.width, win.height, ql, qb, int(w), int(h), int(r))
+    key = ("glass", t["name"], t.get("palette", ""), win.width, win.height, ql, qb, int(w), int(h), int(r))
 
     def make():
-        src = background.blurred()
+        src = background.blurred(t)
         top = win.height - qb - int(h)
         crop = src.crop((ql, top, ql + int(w), top + int(h))).convert("RGBA")
         mask = Image.new("L", crop.size, 0)
@@ -365,7 +383,10 @@ def glass(l, b, w, h, r=18, border=None, fill_alpha=None, shadow=True):
         return
     if shadow:
         soft_shadow(l, b, w, h, r, 90, 14, -10)
-    arcade.draw_texture_rect(glass_texture(l, b, w, h, r), arcade.LBWH(l, b, w, h))
+    old, k = theme.fading()
+    if old is not None:
+        arcade.draw_texture_rect(glass_texture(l, b, w, h, r, old), arcade.LBWH(l, b, w, h))
+    arcade.draw_texture_rect(glass_texture(l, b, w, h, r), arcade.LBWH(l, b, w, h), alpha=int(255 * k))
     glass_fill = t["glass"] if fill_alpha is None else with_alpha(t["glass"], fill_alpha)
     rounded(l, b, w, h, r, glass_fill)
     rounded_outline(l, b, w, h, r, border or t["glass_line"], 1.5)
@@ -375,7 +396,7 @@ def glass(l, b, w, h, r=18, border=None, fill_alpha=None, shadow=True):
 def overlay(alpha=170):
     t = theme.get_theme()
     win = window()
-    color = (12, 4, 40, alpha) if t["fx"] else with_alpha(t["background"], min(235, alpha + 40))
+    color = theme.darker(t["bg_top"], 0.5) + (alpha,) if t["fx"] else with_alpha(t["background"], min(235, alpha + 40))
     arcade.draw_lrbt_rectangle_filled(0, win.width, 0, win.height, color)
 
 

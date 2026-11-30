@@ -53,7 +53,7 @@ def draw_block(x, y, size):
         c = t["block_line"]
         fx.glow(x - h, y, size, size, 4, c, 28, 10)
         arcade.draw_lrbt_rectangle_filled(x - h, x + h, y, y + size, t["object_fill"])
-        fx.vertical_gradient(x - h + 3, y + 3, size - 6, size - 6, (40, 18, 96), t["object_fill"])
+        fx.vertical_gradient(x - h + 3, y + 3, size - 6, size - 6, theme.darker(t["object_inner"], 0.7), t["object_fill"])
         arcade.draw_lrbt_rectangle_outline(x - h, x + h, y, y + size, c, 2.5)
         q = size * 0.22
         arcade.draw_lrbt_rectangle_outline(x - h + q, x + h - q, y + q, y + size - q, fx.with_alpha(c, 110), 1.5)
@@ -156,7 +156,10 @@ def draw_object(obj_type, x, y, size=50, properties=None):
 def draw_ground(width, ground_y, offset=0.0):
     t = theme.get_theme()
     if t["fx"]:
-        fx.vertical_gradient(0, 0, width, ground_y, t["ground_top"], t["ground_bottom"])
+        old, k = theme.fading()
+        if old is not None:
+            fx.vertical_gradient(0, 0, width, ground_y, old["ground_top"], old["ground_bottom"])
+        fx.vertical_gradient(0, 0, width, ground_y, t["ground_top"], t["ground_bottom"], 255 * k)
         cell = 120
         start = -(offset % cell)
         x = start
@@ -174,7 +177,11 @@ def draw_ceiling(left, right, ceiling_y, top):
     """Потолок корабля и перевёрнутой гравитации на участке экрана [left, right]."""
     t = theme.get_theme()
     if t["fx"]:
-        fx.vertical_gradient(left, ceiling_y, right - left, top - ceiling_y, t["ground_bottom"], t["ground_top"])
+        old, k = theme.fading()
+        if old is not None:
+            fx.vertical_gradient(left, ceiling_y, right - left, top - ceiling_y, old["ground_bottom"], old["ground_top"])
+        fx.vertical_gradient(left, ceiling_y, right - left, top - ceiling_y, t["ground_bottom"], t["ground_top"],
+                             255 * k)
         fx.glow(left, ceiling_y - 1, right - left, 2, 0, (255, 255, 255), 50, 10)
         arcade.draw_line(left, ceiling_y, right, ceiling_y, (255, 255, 255), 2)
         return

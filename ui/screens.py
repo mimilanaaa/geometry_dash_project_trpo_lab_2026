@@ -42,6 +42,9 @@ class PlayButton(Button):
 
 
 class BaseView(arcade.View):
+    # экраны поверх забега (пауза, смерть, финиш) оставляют цвета уровня, остальные — цвета меню
+    keeps_level_colors = False
+
     def __init__(self):
         super().__init__()
         self.time = 0.0
@@ -49,6 +52,8 @@ class BaseView(arcade.View):
         self.mouse = (0, 0)
 
     def on_show_view(self):
+        if not self.keeps_level_colors:
+            theme.clear_palette()
         self.time = 0.0
         self.layout()
 
@@ -174,6 +179,8 @@ class MainMenuView(BaseView):
 
 
 class PauseView(BaseView):
+    keeps_level_colors = True
+
     def __init__(self, game_view, on_resume, on_restart, on_menu):
         super().__init__()
         self.game_view = game_view
@@ -218,6 +225,8 @@ class PauseView(BaseView):
 
 
 class DeathView(BaseView):
+    keeps_level_colors = True
+
     def __init__(self, attempt, percent, best, on_retry, on_menu, game_view=None):
         super().__init__()
         self.attempt = attempt
@@ -259,6 +268,8 @@ class DeathView(BaseView):
 
 
 class CompleteView(BaseView):
+    keeps_level_colors = True
+
     def __init__(self, level_name, attempts, on_retry, on_menu):
         super().__init__()
         self.level_name = level_name
