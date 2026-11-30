@@ -58,10 +58,15 @@ class GameView(arcade.View):
         self.flash = 0.0
         self.flash_color = (255, 255, 255)
         self.trail = []
+        self.colors = theme.level_plan(level)
+        if theme.current["fx"]:
+            fx.background.warm(set(self.colors[1]))
 
     # --- жизненный цикл ---
 
     def on_show_view(self):
+        if not self.started:
+            theme.set_palette(theme.palette_at(self.colors, self.session.player.x), smooth=False)
         self.keys.clear()
         self.mouse = False
         if not self.started:
@@ -175,9 +180,10 @@ class GameView(arcade.View):
 
     def on_draw(self):
         self.clear()
-        t = theme.get_theme()
         s = self.session
         p = s.player
+        theme.set_palette(theme.palette_at(self.colors, p.x))
+        t = theme.get_theme()
         fx.background.draw(s.time, p.x)
         w = self.window.width
         h = self.window.height

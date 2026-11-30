@@ -5,7 +5,12 @@ from ui import theme
 FOLDER = os.path.join(os.path.expanduser("~"), ".musically_geometry")
 FILE = os.path.join(FOLDER, "settings.json")
 
+# версия 2 — неоновая тема по умолчанию. В файлах версии 1 всегда записана старая
+# тема "swiss" (она была по умолчанию), поэтому при переходе тему сбрасываем на неон.
+VERSION = 2
+
 values = {
+    "version": VERSION,
     "theme": "neon",
     "music_volume": 80,
     "sfx_volume": 80,
@@ -20,13 +25,19 @@ def load():
             for key in values:
                 if key in data:
                     values[key] = data[key]
+            if data.get("version", 1) < VERSION:
+                values["version"] = VERSION
+                values["theme"] = "neon"
+                theme.set_theme("neon")
+                save()
         except Exception:
             pass
     theme.set_theme(values["theme"])
 
 
 def save():
-    values["theme"] = theme.get_theme()["name"]
+    values["theme"] = theme.current["name"]
+    values["version"] = VERSION
     try:
         os.makedirs(FOLDER, exist_ok=True)
         with open(FILE, "w", encoding="utf-8") as f:

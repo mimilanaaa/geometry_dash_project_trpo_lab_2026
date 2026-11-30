@@ -100,6 +100,7 @@ class TrackLoadView(arcade.View):
         self.menu.refresh()
 
     def on_show_view(self):
+        theme.clear_palette()
         self.place_buttons()
 
     def on_resize(self, width, height):

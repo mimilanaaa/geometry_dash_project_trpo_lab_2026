@@ -121,6 +121,10 @@ class LevelViewerView(arcade.View):
         self.playing = False
         self.playhead = 0.0
         self.scroll = 0.0
+        self.colors = theme.level_plan(level)
+        self.palette = self.colors[1][0]
+        if theme.current["fx"]:
+            fx.background.warm(set(self.colors[1]))
 
     def find_floor(self):
         if len(self.level.obstacles) == 0:
@@ -475,6 +479,8 @@ class LevelViewerView(arcade.View):
         fx.glass(24, h - 112 + 20 * (1 - k), w - 48, 90, 20)
         fx.title(self.level.name.upper()[:28], 48, h - 62, t["text"], 24, t["accent"])
         info = (self.level.track_name or "без трека")[:40]
+        if t["fx"]:
+            info += "   ·   цвет: " + theme.PALETTES[self.palette]["title"].lower()
         fx.text(info, 50, h - 90, t["text_soft"], 12, theme.FONT, bold=True)
         chips = [("BPM " + str(round(self.level.bpm)), t["accent"]),
                  (format_time(self.level.duration)[:-3], t["text"]),
@@ -487,8 +493,16 @@ class LevelViewerView(arcade.View):
         mode = "кластеры" if self.detail_amount() < 0.5 else "объекты"
         fx.text("Режим: " + mode, w - 48, h - 92, t["text_soft"], 11, theme.FONT, bold=True, anchor_x="right")
 
+    def focus_x(self):
+        """Точка уровня, по которой выбираются цвета: курсор воспроизведения или центр экрана."""
+        if self.playing or self.playhead > 0:
+            return self.playhead * self.speed
+        return self.to_world(self.window.width / 2)
+
     def on_draw(self):
         self.clear()
+        self.palette = theme.palette_at(self.colors, self.focus_x())
+        theme.set_palette(self.palette, smooth=theme.palette is not None)
         t = theme.get_theme()
         fx.background.draw(self.time * 0.3, self.cam * 0.2, 50)
         object_view.draw_ground(self.window.width, GROUND, self.cam * self.zoom)
