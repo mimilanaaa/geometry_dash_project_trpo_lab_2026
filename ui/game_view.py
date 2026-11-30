@@ -86,42 +86,82 @@ class GameView(arcade.View):
         return bool(self.keys) or self.mouse
 
     def game_step(self, dt):
-        """Время игры идёт за музыкой: мелкий разнос подтягиваем плавно, крупный — сразу."""
-        step = dt
+        """
+        Синхронизация с музыкой без резких скачков времени.
+
+        Большую разницу не пытаемся компенсировать одним кадром:
+        это могло бы заставить персонажа пролететь через препятствия.
+        Вместо этого постепенно корректируем скорость симуляции.
+        """
         pos = self.music.position()
-        if pos is not None and pos > 0.05:
-            diff = pos - (self.session.time + dt)
-            step = dt + (diff if abs(diff) > 0.25 else diff * 0.1)
-        return max(0.0, step)
+
+        if pos is None or pos <= 0.05:
+            return min(dt, physics.MAX_FRAME)
+
+        expected = self.session.time + dt
+        difference = pos - expected
+
+        # Коррекция не больше 25% от текущего кадра.
+        correction = max(
+            -dt * 0.25,
+            min(dt * 0.25, difference * 0.1),
+        )
+
+        result = dt + correction
+
+        return max(
+            0.0,
+            min(result, physics.MAX_FRAME),
+        )
 
     def on_update(self, delta_time):
         s = self.session
+
         if s.state == "playing":
-            s.update(self.game_step(delta_time), self.holding())
+            step = self.game_step(delta_time)
+            s.update(step, self.holding())
+
         for kind, value in s.events:
             if kind == "portal":
                 self.flash = 0.35
                 self.flash_color = theme.get_form_color(value)
+
             elif kind == "gravity":
                 self.flash = 0.35
                 self.flash_color = object_view.gravity_color(value)
+
             elif kind == "death":
                 self.music.stop()
+
                 p = s.player
                 color = theme.get_form_color(p.form_name)
                 sx, sy = self.to_screen(p.x, p.center_y())
-                self.pieces = [Piece(sx, sy, color) for _ in range(18)]
+
+                self.pieces = [
+                    Piece(sx, sy, color)
+                    for _ in range(18)
+                ]
+
         s.events.clear()
 
-        self.flash = max(0.0, self.flash - delta_time)
+        self.flash = max(
+            0.0,
+            self.flash - delta_time,
+        )
+
         for piece in self.pieces:
             piece.update(delta_time)
 
         if s.state == "dead":
             self.death_timer += delta_time
-            if self.death_timer >= DEATH_DELAY and not self.finished:
+
+            if (
+                self.death_timer >= DEATH_DELAY
+                and not self.finished
+            ):
                 self.finished = True
                 self.on_death()
+
         elif s.state == "complete" and not self.finished:
             self.finished = True
             self.music.stop()
