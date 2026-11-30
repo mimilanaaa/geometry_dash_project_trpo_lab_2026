@@ -1,14 +1,3 @@
-"""Бот проверяет, что уровень можно пройти.
-
-Бот играет по тем же правилам, что и игра (core/game_loop.py): раз в кадр (60 FPS)
-решает — держать кнопку или отпустить — и перебирает оба варианта сразу для всех
-состояний, которые ещё живы. Похожие состояния склеиваются, а если их слишком много,
-остаётся равномерная выборка по высоте. Если хоть одно состояние дошло до конца —
-уровень проходим.
-
-    python -m generator.bot_check levels/my_level.json [форма]
-"""
-
 import bisect
 import sys
 
@@ -16,10 +5,11 @@ from core import physics
 from core.game_loop import GameSession
 from core.player import make_form
 
-STEPS_PER_DECISION = 4      # 240 шагов физики в секунду / 60 решений в секунду
-MAX_STATES = 160
-BAND = 5                    # px: полоса высоты, в которой хватает двух состояний
-WINDOW = physics.BLOCK * 2  # объекты, у которых может поменяться used за одно решение
+
+STEPS_PER_DECISION = 4
+MAX_STATES = 240
+BAND = 8
+WINDOW = physics.BLOCK * 3
 
 
 class BotResult:
@@ -32,149 +22,337 @@ class BotResult:
     def __repr__(self):
         if self.passed:
             return "BotResult(пройден)"
-        return f"BotResult(не пройден на {self.time:.2f} с, {self.percent:.0f}%: {self.reason})"
+
+        return (
+            f"BotResult(не пройден на {self.time:.2f} с, "
+            f"{self.percent:.1f}%: {self.reason})"
+        )
 
 
 class Bot:
-    def __init__(self, level, form="cube", max_states=MAX_STATES):
+    def __init__(
+        self,
+        level,
+        form="cube",
+        max_states=MAX_STATES,
+    ):
         self.session = GameSession(level, form)
         self.max_states = max_states
         self.forms = {}
 
-    def form(self, name):
+    def get_form(self, name):
         if name not in self.forms:
             self.forms[name] = make_form(name)
+
         return self.forms[name]
 
-    def window(self):
-        s = self.session
-        x = s.player.x
-        lo = bisect.bisect_left(s.xs, x - WINDOW)
-        hi = bisect.bisect_right(s.xs, x + WINDOW)
+    def object_window(self):
+        session = self.session
+        x = session.player.x
+
+        lo = bisect.bisect_left(
+            session.xs,
+            x - WINDOW,
+        )
+
+        hi = bisect.bisect_right(
+            session.xs,
+            x + WINDOW,
+        )
+
         return lo, hi
 
     def snapshot(self, held):
-        s = self.session
-        p = s.player
-        lo, hi = self.window()
-        used = tuple(o.used for o in s.objects[lo:hi])
-        return (s.time, p.x, p.y, p.vy, p.angle, p.on_ground, p.form.name, p.gravity,
-                s.orb_buffer, held, lo, used)
+        session = self.session
+        player = session.player
 
-    def restore(self, snap):
-        s = self.session
-        p = s.player
-        (s.time, p.x, p.y, p.vy, p.angle, p.on_ground, form, p.gravity,
-         s.orb_buffer, held, lo, used) = snap
-        p.form = self.form(form)
-        p.alive = True
-        s.state = "playing"
-        s.events.clear()
-        for obj, flag in zip(s.objects[lo:lo + len(used)], used):
-            obj.used = flag
-        return held
+        return {
+            "time": session.time,
+            "x": player.x,
+            "y": player.y,
+            "vy": player.vy,
+            "angle": player.angle,
+            "on_ground": player.on_ground,
+            "form": player.form.name,
+            "gravity": player.gravity,
+            "orb_buffer": session.orb_buffer,
+            "held": held,
+            "used": tuple(
+                obj.used
+                for obj in session.objects
+            ),
+        }
 
-    def advance(self, snap, hold):
-        """Один кадр из состояния snap с кнопкой hold. Возвращает новое состояние или None."""
-        s = self.session
-        held = self.restore(snap)
-        if hold and not held:
-            s.press()
-        s.holding = hold
+    def restore(self, state):
+        session = self.session
+        player = session.player
+
+        session.time = state["time"]
+        player.x = state["x"]
+        player.y = state["y"]
+        player.vy = state["vy"]
+        player.angle = state["angle"]
+        player.on_ground = state["on_ground"]
+        player.gravity = state["gravity"]
+        player.form = self.get_form(state["form"])
+        player.alive = True
+
+        session.orb_buffer = state["orb_buffer"]
+        session.state = "playing"
+        session.events.clear()
+
+        for obj, used in zip(
+            session.objects,
+            state["used"],
+        ):
+            obj.used = used
+
+        return state["held"]
+
+    def advance(self, state, hold):
+        session = self.session
+
+        previous_hold = self.restore(state)
+
+        # Новое нажатие. Это важно для ORB.
+        if hold and not previous_hold:
+            session.press()
+
+        session.holding = hold
+
         for _ in range(STEPS_PER_DECISION):
-            s.step(physics.STEP)
-            if s.state != "playing":
+            session.step(physics.STEP)
+
+            if session.state != "playing":
                 break
-        if s.state == "dead":
+
+        if session.state == "dead":
             return None
+
+        if session.state == "complete":
+            return {
+                "complete": True,
+                "time": session.time,
+            }
+
         return self.snapshot(hold)
 
     @staticmethod
-    def key(snap):
-        _, _, y, vy, _, on_ground, form, gravity, _, held, _, used = snap
-        return (round(y), round(vy / 10), on_ground, form, gravity, used)
+    def state_key(state):
+        return (
+            state["form"],
+            state["gravity"],
+            state["on_ground"],
+            round(state["y"] / 4),
+            round(state["vy"] / 20),
+            state["held"],
+            round(state["orb_buffer"] / 0.02),
+            state["used"],
+        )
 
-    def thin(self, states):
-        """Оставляет в каждой полосе высоты самое быстрое вверх и самое быстрое вниз состояние.
+    def target_height(self, state):
+        session = self.session
 
-        Так сохраняется граница всего, что бот может достичь, а середина выбрасывается.
-        """
+        if state["form"] == "ship":
+            # Для корабля сохраняем состояния в разных частях коридора.
+            return (
+                session.floor
+                + physics.SHIP_CEILING / 2
+            )
+
+        if state["gravity"] < 0:
+            return (
+                session.floor
+                + physics.SHIP_CEILING
+                - state["y"]
+            )
+
+        return session.floor
+
+    def reduce_states(self, states):
         if len(states) <= self.max_states:
             return states
-        bands = {}
-        for st in states:
-            band = (st[6], st[7], st[5], int(st[2] // BAND))
-            low, high = bands.get(band, (st, st))
-            if st[3] < low[3]:
-                low = st
-            if st[3] > high[3]:
-                high = st
-            bands[band] = (low, high)
-        kept = []
-        for low, high in bands.values():
-            kept.append(low)
+
+        groups = {}
+
+        for state in states:
+            key = (
+                state["form"],
+                state["gravity"],
+                state["on_ground"],
+                int(state["y"] // BAND),
+                state["used"],
+                state["held"],
+            )
+
+            low, high = groups.get(
+                key,
+                (state, state),
+            )
+
+            if state["vy"] < low["vy"]:
+                low = state
+
+            if state["vy"] > high["vy"]:
+                high = state
+
+            groups[key] = (low, high)
+
+        result = []
+
+        for low, high in groups.values():
+            result.append(low)
+
             if high is not low:
-                kept.append(high)
-        if len(kept) > self.max_states:
-            kept.sort(key=lambda st: (st[2], st[3]))
-            step = len(kept) / self.max_states
-            kept = [kept[int(i * step)] for i in range(self.max_states)]
-        return kept
+                result.append(high)
+
+        if len(result) > self.max_states:
+            result.sort(
+                key=lambda state: (
+                    abs(
+                        state["y"]
+                        - self.target_height(state)
+                    ),
+                    abs(state["vy"]),
+                )
+            )
+
+            result = result[:self.max_states]
+
+        return result
+
+    def describe(self, state):
+        self.restore(state)
+
+        session = self.session
+        player = session.player
+
+        lo, hi = self.object_window()
+
+        kinds = {}
+
+        for obj in session.objects[lo:hi]:
+            kinds[obj.kind] = kinds.get(obj.kind, 0) + 1
+
+        nearby = ", ".join(
+            f"{kind}×{count}"
+            for kind, count in sorted(kinds.items())
+        )
+
+        if not nearby:
+            nearby = "пустой участок"
+
+        gravity = (
+            "обычная"
+            if player.gravity > 0
+            else "перевёрнутая"
+        )
+
+        return (
+            f"форма={player.form.name}, "
+            f"гравитация={gravity}, "
+            f"рядом={nearby}"
+        )
 
     def run(self):
-        s = self.session
-        frontier = [self.snapshot(False)]
-        while True:
+        initial = self.snapshot(False)
+        frontier = [initial]
+
+        farthest = initial
+
+        while frontier:
             found = {}
-            for snap in frontier:
+
+            for state in frontier:
                 for hold in (False, True):
-                    new = self.advance(snap, hold)
-                    if new is None:
+                    new_state = self.advance(
+                        state,
+                        hold,
+                    )
+
+                    if new_state is None:
                         continue
-                    if s.state == "complete":
-                        return BotResult(True, s.time, 100.0)
-                    k = self.key(new)
-                    old = found.get(k)
-                    # Отпущенная кнопка не хуже зажатой: в следующем кадре можно и нажать.
-                    if old is None or (old[9] and not new[9]):
-                        found[k] = new
+
+                    if new_state.get("complete"):
+                        return BotResult(
+                            True,
+                            new_state["time"],
+                            100.0,
+                        )
+
+                    if new_state["time"] > farthest["time"]:
+                        farthest = new_state
+
+                    key = self.state_key(new_state)
+
+                    old = found.get(key)
+
+                    if old is None:
+                        found[key] = new_state
+
             if not found:
-                t = frontier[0][0]
-                return BotResult(False, t, t / s.duration * 100, self.describe(frontier[0]))
-            frontier = self.thin(list(found.values()))
+                return BotResult(
+                    False,
+                    farthest["time"],
+                    min(
+                        100.0,
+                        farthest["time"]
+                        / self.session.duration
+                        * 100,
+                    ),
+                    self.describe(farthest),
+                )
 
-    def describe(self, snap):
-        """Что рядом с игроком в момент, когда все варианты погибли."""
-        self.restore(snap)
-        s = self.session
-        p = s.player
-        lo, hi = self.window()
-        kinds = {}
-        for obj in s.objects[lo:hi]:
-            kinds[obj.kind] = kinds.get(obj.kind, 0) + 1
-        near = ", ".join(f"{k}×{n}" for k, n in sorted(kinds.items())) or "пусто"
-        grav = "перевёрнутая" if p.gravity < 0 else "обычная"
-        return f"форма {p.form.name}, гравитация {grav}, рядом: {near}"
+            frontier = self.reduce_states(
+                list(found.values())
+            )
+
+        return BotResult(
+            False,
+            farthest["time"],
+            farthest["time"] / self.session.duration * 100,
+            "нет доступных состояний",
+        )
 
 
-def check_level(level, form="cube", max_states=MAX_STATES):
-    return Bot(level, form, max_states).run()
+def check_level(
+    level,
+    form="cube",
+    max_states=MAX_STATES,
+):
+    return Bot(
+        level,
+        form=form,
+        max_states=max_states,
+    ).run()
 
 
 def main():
     from generator.level_format import Level
 
     if len(sys.argv) < 2:
-        print("Использование: python -m generator.bot_check <уровень.json> [форма]")
-        sys.exit(1)
+        print(
+            "Использование: "
+            "python -m generator.bot_check "
+            "<level.json> [cube|ship]"
+        )
+        raise SystemExit(1)
+
     level = Level.from_json(sys.argv[1])
-    form = sys.argv[2] if len(sys.argv) > 2 else "cube"
+
+    form = (
+        sys.argv[2]
+        if len(sys.argv) > 2
+        else "cube"
+    )
+
     result = check_level(level, form)
+
     if result.passed:
-        print(f"[+] {level.name}: бот прошёл уровень")
+        print(f"[+] {level.name}: {result}")
     else:
-        print(f"[!] {level.name}: бот не прошёл — {result.time:.2f} с ({result.percent:.0f}%), {result.reason}")
-        sys.exit(2)
+        print(f"[!] {level.name}: {result}")
+        raise SystemExit(2)
 
 
 if __name__ == "__main__":
