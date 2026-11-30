@@ -20,7 +20,6 @@ WIDTH = 1280
 HEIGHT = 720
 TITLE = "Musically Geometry"
 
-
 class App:
     def __init__(self, demo=False):
         settings.load()
