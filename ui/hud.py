@@ -1,56 +1,50 @@
 import arcade
 from ui import theme
+from ui import fx
 from ui import form_view
-from ui import shadow
 
 
 class Hud:
     def __init__(self, width, height):
         self.width = width
         self.height = height
-        self.bar_width = width * 0.5
-        self.bar_height = 14
+        self.bar_width = width * 0.44
         self.best_percent = 0
+        self.shown = 0.0
 
     def resize(self, width, height):
         self.width = width
         self.height = height
-        self.bar_width = width * 0.5
+        self.bar_width = width * 0.44
 
     def draw(self, percent, attempt=1, form="cube", practice=False):
         t = theme.get_theme()
         percent = max(0, min(100, percent))
         if percent > self.best_percent:
             self.best_percent = percent
+        self.shown = percent if percent < self.shown else fx.approach(self.shown, percent, 1 / 60, 20)
 
-        left = (self.width - self.bar_width) / 2
-        right = left + self.bar_width
-        top = self.height - 24
-        bottom = top - self.bar_height
+        bw = self.bar_width
+        l = (self.width - bw) / 2
+        top = self.height - 22
+        fx.glass(l - 14, top - 38, bw + 28, 38, 19, shadow=False)
+        fx.progress_bar(l, top - 25, bw, 12, self.shown / 100, t["accent"], t["accent2"])
+        best_x = l + bw * self.best_percent / 100
+        if self.best_percent > 0:
+            arcade.draw_line(best_x, top - 31, best_x, top - 7, t["good"], 2)
+        fx.title(str(int(percent)) + "%", self.width / 2, top - 74, t["text"], 22, t["accent2"],
+                 anchor_x="center")
 
-        shadow.box(left, right, bottom, top, 4)
-        arcade.draw_lrbt_rectangle_filled(left, right, bottom, top, t["bar_back"])
-        fill_right = left + self.bar_width * percent / 100
-        if fill_right > left:
-            arcade.draw_lrbt_rectangle_filled(left, fill_right, bottom, top, t["accent"])
-        best_x = left + self.bar_width * self.best_percent / 100
-        arcade.draw_line(best_x, bottom - 4, best_x, top + 4, t["text"], 2)
-        arcade.draw_lrbt_rectangle_outline(left, right, bottom, top, t["line"], 2)
-
-        shadow.text(str(int(percent)) + "%", right + 16, bottom - 4, 22, 2)
-        arcade.draw_text(str(int(percent)) + "%", right + 16, bottom - 4, t["text"],
-                         22, font_name=theme.FONT, bold=True)
-
-        arcade.draw_text("ПОПЫТКА " + str(attempt), 24, self.height - 38, t["text"],
-                         14, font_name=theme.FONT, bold=True)
-
-        form_view.draw_form(form, 40, self.height - 70, 24)
-        arcade.draw_text(theme.FORM_NAMES.get(form, form).upper(), 62, self.height - 77,
-                         t["text_soft"], 12, font_name=theme.FONT, bold=True)
+        fx.glass(22, self.height - 82, 186, 60, 16, shadow=False)
+        form_view.draw_form(form, 52, self.height - 52, 26)
+        fx.text("ПОПЫТКА " + str(attempt), 76, self.height - 46, t["text"], 13, theme.FONT_TITLE)
+        fx.text("ЛУЧШЕЕ " + str(int(self.best_percent)) + "%", 76, self.height - 68, t["good"], 11, theme.FONT,
+                bold=True)
 
         if practice:
-            arcade.draw_text("ПРАКТИКА", self.width - 24, self.height - 70, t["accent"],
-                             12, font_name=theme.FONT, bold=True, anchor_x="right")
+            fx.text("ПРАКТИКА", self.width - 30, self.height - 52, t["accent2"], 13, theme.FONT_TITLE,
+                    anchor_x="right")
 
     def reset(self):
         self.best_percent = 0
+        self.shown = 0.0

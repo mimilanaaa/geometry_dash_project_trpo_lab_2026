@@ -1,19 +1,10 @@
+import math
 import arcade
 from ui import theme
+from ui import settings
+from ui import fx
 from ui import form_view
-from ui import shadow
-
-
-def draw_title(view, title, subtitle):
-    t = theme.get_theme()
-    w = view.window.width
-    h = view.window.height
-    arcade.draw_polygon_filled([(0, h), (220, h), (120, h - 90), (0, h - 90)], t["accent"])
-    shadow.text(title, 40, h - 150, 40, 4)
-    arcade.draw_text(title, 40, h - 150, t["text"], 40, font_name=theme.FONT, bold=True)
-    arcade.draw_text(subtitle, 42, h - 185, t["text_soft"], 14, font_name=theme.FONT, bold=True)
-    arcade.draw_text("T — тема", w - 24, h - 40, t["text_soft"], 12,
-                     font_name=theme.FONT, bold=True, anchor_x="right")
+from ui.widgets import header, hint, chip
 
 
 class FormSelectView(arcade.View):
@@ -23,59 +14,91 @@ class FormSelectView(arcade.View):
         self.on_back = on_back
         self.forms = theme.FORM_ORDER
         self.index = self.forms.index(selected) if selected in self.forms else 0
+        self.hover = [0.0] * len(self.forms)
+        self.hot = -1
         self.message = ""
-        self.angle = 0
+        self.message_time = 0.0
+        self.time = 0.0
+        self.mouse = (0, 0)
+
+    def on_show_view(self):
+        self.time = 0.0
 
     def card_rect(self, i):
         w = self.window.width
-        card_w = 150
-        gap = 24
+        card_w = 176
+        gap = 22
         total = len(self.forms) * card_w + (len(self.forms) - 1) * gap
         left = (w - total) / 2 + i * (card_w + gap)
-        bottom = self.window.height / 2 - 110
-        return left, left + card_w, bottom, bottom + 200
+        bottom = self.window.height / 2 - 200
+        return left, bottom, card_w, 220
 
     def is_open(self, form):
         return form in theme.FIRST_VERSION_FORMS
 
     def on_update(self, delta_time):
-        self.angle -= 90 * delta_time
+        self.time += delta_time
+        for i in range(len(self.forms)):
+            target = 1.0 if i == self.index or i == self.hot else 0.0
+            self.hover[i] = fx.approach(self.hover[i], target, delta_time, 12)
+
+    def draw_preview(self):
+        t = theme.get_theme()
+        form = self.forms[self.index]
+        cx = self.window.width / 2
+        cy = self.window.height / 2 + 140
+        color = theme.get_form_color(form) if self.is_open(form) else t["locked"]
+        bob = math.sin(self.time * 2.4) * 8
+        if t["fx"]:
+            fx.glow_circle(cx, cy + bob, 70, color, 60 + 30 * fx.pulse(self.time), 40)
+        form_view.draw_form(form, cx, cy + bob, 110, -self.time * 60 if form in ("cube", "ball") else 0, color)
+        fx.title(theme.FORM_NAMES[form].upper(), cx + 170, cy + 10, t["text"], 30, color, anchor_x="left")
+        state = "Доступна" if self.is_open(form) else "В следующей версии"
+        fx.text(state, cx + 172, cy - 20, t["good"] if self.is_open(form) else t["text_soft"], 13, theme.FONT,
+                bold=True)
 
     def on_draw(self):
-        self.clear(theme.get_theme()["background"])
+        self.clear()
         t = theme.get_theme()
-        draw_title(self, "ВЫБОР ФОРМЫ", "Стрелки — выбор, Enter — подтвердить, Esc — назад")
-
+        fx.background.draw(self.time, (self.mouse[0] - self.window.width / 2) * 0.6, 40)
+        header(self, "ВЫБОР ФОРМЫ", "В первой версии доступны куб и корабль", self.time)
+        self.draw_preview()
         for i, form in enumerate(self.forms):
-            left, right, bottom, top = self.card_rect(i)
+            k = fx.appear(self.time, 0.1 + i * 0.06)
+            if k <= 0:
+                continue
+            l, b, w, h = self.card_rect(i)
+            hv = self.hover[i]
+            b += 10 * hv - 40 * (1 - k)
             opened = self.is_open(form)
-            lift = 12 if i == self.index else 6
-            shadow.box(left, right, bottom, top, lift)
-            arcade.draw_lrbt_rectangle_filled(left, right, bottom, top, t["panel"])
-            if i == self.index:
-                arcade.draw_lrbt_rectangle_outline(left, right, bottom, top, t["accent"], 5)
-            else:
-                arcade.draw_lrbt_rectangle_outline(left, right, bottom, top, t["line"], 2)
-
-            cx = (left + right) / 2
-            angle = self.angle if i == self.index and opened else 0
-            shadow.ground(cx, bottom + 72, 60)
+            color = theme.get_form_color(form) if opened else t["locked"]
+            selected = i == self.index
+            if t["fx"]:
+                fx.glow(l, b, w, h, 22, color, int(70 * hv * (1 if opened else 0.4)), 22)
+            fx.glass(l, b, w, h, 22, border=fx.with_alpha(color, 120 + 135 * hv) if t["fx"] else
+                     (t["accent"] if selected else t["line"]))
+            cx = l + w / 2
+            angle = -self.time * 120 * hv if opened and form in ("cube", "ball") else 0
+            form_view.draw_form(form, cx, b + 130, 60 + 8 * hv, angle, color)
+            fx.text(theme.FORM_NAMES[form].upper(), cx, b + 58, t["text"] if opened else t["text_soft"], 16,
+                    theme.FONT_TITLE, anchor_x="center")
             if opened:
-                form_view.draw_form(form, cx, bottom + 120, 70, angle)
-                name_color = t["text"]
+                fx.text("ENTER — играть" if selected else "", cx, b + 30, t["text_soft"], 10, theme.FONT,
+                        bold=True, anchor_x="center")
             else:
-                form_view.draw_form(form, cx, bottom + 120, 70, 0, t["locked"])
-                name_color = t["locked"]
+                chip(cx - 30, b + 32, "СКОРО", t["text_soft"])
+                self.draw_lock(l + w - 30, b + h - 30)
+        if self.message and self.time - self.message_time < 2.2:
+            a = 255 * min(1, 2.2 - (self.time - self.message_time))
+            fx.text(self.message, self.window.width / 2, 60, fx.with_alpha(t["accent2"], a), 15, theme.FONT,
+                    bold=True, anchor_x="center")
+        hint(self, "← → — выбор   Enter — подтвердить   Esc — назад")
 
-            arcade.draw_text(theme.FORM_NAMES[form].upper(), cx, bottom + 40, name_color, 16,
-                             font_name=theme.FONT, bold=True, anchor_x="center")
-            if not opened:
-                arcade.draw_text("СКОРО", cx, bottom + 16, t["text_soft"], 11,
-                                 font_name=theme.FONT, bold=True, anchor_x="center")
-
-        if self.message:
-            arcade.draw_text(self.message, self.window.width / 2, 80, t["accent"], 14,
-                             font_name=theme.FONT, bold=True, anchor_x="center")
+    def draw_lock(self, x, y):
+        t = theme.get_theme()
+        c = t["text_soft"]
+        arcade.draw_arc_outline(x, y + 4, 14, 16, c, 0, 180, 3)
+        fx.rounded(x - 9, y - 9, 18, 14, 3, c)
 
     def choose(self):
         form = self.forms[self.index]
@@ -83,26 +106,37 @@ class FormSelectView(arcade.View):
             self.on_choose(form)
         else:
             self.message = theme.FORM_NAMES[form] + " появится в следующей версии"
+            self.message_time = self.time
 
     def on_key_press(self, key, modifiers):
-        self.message = ""
         if key == arcade.key.LEFT:
             self.index = (self.index - 1) % len(self.forms)
         elif key == arcade.key.RIGHT:
             self.index = (self.index + 1) % len(self.forms)
-        elif key == arcade.key.ENTER or key == arcade.key.SPACE:
+        elif key in (arcade.key.ENTER, arcade.key.SPACE):
             self.choose()
         elif key == arcade.key.T:
             theme.toggle_theme()
+            settings.save()
         elif key == arcade.key.ESCAPE and self.on_back:
             self.on_back()
 
-    def on_mouse_press(self, x, y, button, modifiers):
+    def hit(self, x, y):
         for i in range(len(self.forms)):
-            left, right, bottom, top = self.card_rect(i)
-            if left <= x <= right and bottom <= y <= top:
-                self.message = ""
-                if self.index == i:
-                    self.choose()
-                else:
-                    self.index = i
+            l, b, w, h = self.card_rect(i)
+            if l <= x <= l + w and b <= y <= b + h:
+                return i
+        return -1
+
+    def on_mouse_motion(self, x, y, dx, dy):
+        self.mouse = (x, y)
+        self.hot = self.hit(x, y)
+
+    def on_mouse_press(self, x, y, button, modifiers):
+        i = self.hit(x, y)
+        if i < 0:
+            return
+        if i == self.index:
+            self.choose()
+        else:
+            self.index = i

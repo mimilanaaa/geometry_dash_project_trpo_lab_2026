@@ -6,7 +6,7 @@ FOLDER = os.path.join(os.path.expanduser("~"), ".musically_geometry")
 FILE = os.path.join(FOLDER, "settings.json")
 
 values = {
-    "theme": "swiss",
+    "theme": "neon",
     "music_volume": 80,
     "sfx_volume": 80,
 }
