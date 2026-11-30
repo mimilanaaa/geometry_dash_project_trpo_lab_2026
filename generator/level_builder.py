@@ -2,10 +2,10 @@
 
 Уровень собирается из секций, которые сменяют друг друга по кругу:
     куб → корабль → куб → перевёрнутая гравитация → куб → ...
-В секции куба на биты ставятся одиночные, двойные и тройные шипы и блоки,
-в секции корабля — ворота из блоков с проходом, который гуляет вверх-вниз,
-в перевёрнутой секции куб бежит по потолку, а шипы висят остриём вниз.
-Что именно и как часто — задаёт профиль сложности в DIFFICULTIES.
+Генератор чередует ритмические препятствия с геометрическими мотивами:
+лестницами, платформенными сериями, низкими тоннелями и крышами с проёмами.
+Секция корабля строит волнообразные коридоры с меняющейся шириной прохода.
+Профили сложности задают темп, плотность и частоту структурных мотивов.
 
 Все паттерны рассчитаны на прыжок ровно в бит: игрок доходит до центра
 паттерна через physics.JUMP_LEAD_TIME после бита, на вершине прыжка.
@@ -74,33 +74,29 @@ RECOVERY = {
 #   lengths   — длина секций в битах
 DIFFICULTIES = {
     "easy": {
-        "speed": 500.0,
-        "step": 2,
-        "min_gap": 0.6,
-        "cube": {"spike": 40, "spike2": 30, "block": 15, "block2": 15},
-        "upside": {"spike": 60, "spike2": 25, "block": 15},
-        "ship": {"gap": 6, "shift": 1, "step": 2, "min_gap": 0.6, "spikes": 0.0},
-        "lengths": {"cube": 24, "ship": 12, "upside": 12},
+        "speed": 500.0, "step": 2, "min_gap": 0.72,
+        "cube": {"spike": 38, "spike2": 24, "block": 12, "block2": 10,
+                 "block_spike": 8, "spike_block": 8},
+        "upside": {"spike": 48, "spike2": 28, "block": 14, "block_spike": 10},
+        "ship": {"gap": 6, "shift": 1, "step": 2, "min_gap": 0.72, "spikes": 0.0},
+        "lengths": {"cube": 24, "ship": 12, "upside": 12}, "motif_chance": 0.18,
     },
     "normal": {
-        "speed": 550.0,
-        "step": 1,
-        "min_gap": 0.5,
-        "cube": {"spike": 20, "spike2": 35, "spike3": 6, "block": 9, "block2": 10,
-                 "block_spike": 10, "spike_block": 10},
-        "upside": {"spike": 30, "spike2": 40, "spike3": 5, "block": 10, "block_spike": 15},
-        "ship": {"gap": 4, "shift": 2, "step": 1, "min_gap": 0.45, "spikes": 0.0},
-        "lengths": {"cube": 16, "ship": 16, "upside": 12},
+        "speed": 550.0, "step": 1, "min_gap": 0.58,
+        "cube": {"spike": 18, "spike2": 27, "spike3": 4, "block": 8, "block2": 8,
+                 "block_spike": 9, "spike_block": 9, "spike_on_block": 5},
+        "upside": {"spike": 27, "spike2": 34, "spike3": 4, "block": 9,
+                   "block_spike": 12, "spike_on_block": 6},
+        "ship": {"gap": 5, "shift": 2, "step": 1, "min_gap": 0.52, "spikes": 0.12},
+        "lengths": {"cube": 18, "ship": 16, "upside": 12}, "motif_chance": 0.32,
     },
     "hard": {
-        "speed": 600.0,
-        "step": 1,
-        "min_gap": MIN_SAFE_GAP,
-        "cube": {"spike": 5, "spike2": 25, "spike3": 30, "block2": 10,
-                 "block_spike": 10, "spike_block": 10, "spike_on_block": 10},
-        "upside": {"spike2": 35, "spike3": 35, "block_spike": 15, "spike_on_block": 15},
-        "ship": {"gap": 3, "shift": 2, "step": 1, "min_gap": 0.4, "spikes": 0.5},
-        "lengths": {"cube": 12, "ship": 16, "upside": 16},
+        "speed": 600.0, "step": 1, "min_gap": MIN_SAFE_GAP,
+        "cube": {"spike": 7, "spike2": 23, "spike3": 14, "block2": 8,
+                 "block_spike": 10, "spike_block": 10, "spike_on_block": 8},
+        "upside": {"spike2": 30, "spike3": 18, "block_spike": 16, "spike_on_block": 10},
+        "ship": {"gap": 4, "shift": 2, "step": 1, "min_gap": 0.46, "spikes": 0.28},
+        "lengths": {"cube": 14, "ship": 16, "upside": 14}, "motif_chance": 0.42,
     },
 }
 
@@ -208,13 +204,77 @@ class LevelPlan:
         else:
             self.cube_section(beats, upside=(kind == "upside"))
 
+    def add_motif(self, beat, upside=False):
+        """Добавляет цельную геометрию на несколько клеток, а не одиночный объект на бит.
+
+        Мотивы используют существующие block/spike, поэтому формат уровня и игровой цикл
+        остаются обратно совместимыми.
+        """
+        if upside:
+            return 0.0
+        r = self.rng
+        x = (beat + APEX_SHIFT) * self.speed
+        floor = FLOOR_Y
+        cell = BLOCK
+        motif = r.choice(("stair_up", "stair_down", "tunnel", "platform_run", "roof_gap"))
+
+        if motif == "stair_up":
+            # Невысокая лестница: три ступени, каждая следующая на одну клетку выше.
+            for i in range(3):
+                self.add("block", x + i * cell * 1.35, floor + i * cell)
+            # Шип после выхода с лестницы задаёт цель прыжка, но оставляет место на приземление.
+            self.add("spike", x + 4.8 * cell, floor + 3 * cell)
+            return 0.95
+
+        if motif == "stair_down":
+            # Обратная лестница. Ступени дают несколько вариантов траектории.
+            for i in range(3):
+                self.add("block", x + i * cell * 1.35, floor + (2 - i) * cell)
+            self.add("spike", x + 4.8 * cell, floor)
+            return 0.95
+
+        if motif == "tunnel":
+            # Потолок на высоте 2 клеток: по земле можно пробежать, прыгать внутри нельзя.
+            # Оставляем открытый вход и выход, чтобы тоннель читался визуально.
+            for i in range(4):
+                self.add("block", x + (i + 1) * cell, floor + 2 * cell)
+            # Низкий наземный шип за выходом требует немедленного прыжка.
+            self.add("spike", x + 6.4 * cell, floor)
+            return 1.25
+
+        if motif == "platform_run":
+            # Разорванные платформы: короткий ритм «прыжок — приземление — прыжок».
+            self.add("block", x + 1.4 * cell, floor + cell)
+            self.add("block", x + 3.1 * cell, floor + cell)
+            self.add("spike", x + 4.8 * cell, floor)
+            return 1.05
+
+        # Короткая крыша с проёмом в центре: меняется высота безопасного маршрута.
+        self.add("block", x + cell, floor + 2 * cell)
+        self.add("block", x + 2 * cell, floor + 2 * cell)
+        self.add("block", x + 4 * cell, floor + 2 * cell)
+        self.add("block", x + 5 * cell, floor + 2 * cell)
+        return 1.10
+
     def cube_section(self, beats, upside):
         cfg = self.cfg
         weights = cfg["upside"] if upside else cfg["cube"]
         gap = cfg["min_gap"]
+        motif_cooldown = 0.0
         for i, beat in enumerate(beats):
             if i % cfg["step"] != 0 or beat < self.free_from or beat - self.last < gap:
                 continue
+
+            # Структурные мотивы появляются не на каждом бите: они создают узнаваемые
+            # игровые фразы между обычными ритмическими препятствиями.
+            if (not upside and beat >= motif_cooldown
+                    and self.rng.random() < cfg.get("motif_chance", 0.0)):
+                span = self.add_motif(beat, upside=False)
+                self.last = beat
+                motif_cooldown = beat + span
+                gap = max(cfg["min_gap"], span)
+                continue
+
             name = self.pick(weights)
             x0 = (beat + APEX_SHIFT) * self.speed
             for dx, kind, dy in PATTERNS[name]:
@@ -226,29 +286,45 @@ class LevelPlan:
             gap = max(cfg["min_gap"], RECOVERY.get(name, 0.0))
 
     def ship_section(self, beats):
-        """Ворота: колонна блоков от пола и от потолка, между ними проход высотой gap клеток."""
+        """Ворота корабля формируют коридор с волнообразным маршрутом и сменой ширины."""
         ship = self.cfg["ship"]
-        size = ship["gap"]
-        top_lo = CELLS - size - 1          # хотя бы по блоку сверху и снизу
         gate = 0
+        direction = 1
         for i, beat in enumerate(beats):
             if i % ship["step"] != 0 or beat < self.free_from or beat - self.last < ship["min_gap"]:
                 continue
+
+            # Ширина прохода слегка меняется блоками по секции, а не остаётся одинаковой.
+            base_gap = ship["gap"]
+            if gate and gate % 5 == 0:
+                base_gap = min(CELLS - 2, base_gap + 1)
+            elif gate and gate % 5 == 3:
+                base_gap = max(3, base_gap - 1)
+            top_lo = CELLS - base_gap - 1
+
             if gate == 0:
-                lo = 1                     # корабль влетает с пола
+                lo = 1
             else:
-                lo = self.gate_lo + self.rng.randint(-ship["shift"], ship["shift"])
+                # Чередуем направление смещения, чтобы коридор образовывал волну,
+                # но не прыгал случайно на всю высоту за одни ворота.
+                delta = self.rng.randint(1, max(1, ship["shift"])) * direction
+                lo = self.gate_lo + delta
+                if lo < 1 or lo > top_lo:
+                    direction *= -1
+                    lo = self.gate_lo + self.rng.randint(1, max(1, ship["shift"])) * direction
             lo = max(1, min(top_lo, lo))
             x = beat * self.speed
             for cell in range(lo):
                 self.add("block", x, FLOOR_Y + cell * BLOCK)
-            for cell in range(lo + size, CELLS):
+            for cell in range(lo + base_gap, CELLS):
                 self.add("block", x, FLOOR_Y + cell * BLOCK)
-            if gate > 0 and self.rng.random() < ship["spikes"]:
+
+            # Шипы — только на более высоких сложностях и не на каждом препятствии.
+            if gate > 1 and self.rng.random() < ship["spikes"]:
                 if self.rng.random() < 0.5:
-                    self.add("spike", x, FLOOR_Y + lo * BLOCK)                          # торчит из нижней колонны
+                    self.add("spike", x, FLOOR_Y + lo * BLOCK)
                 else:
-                    self.add("spike", x, FLOOR_Y + (lo + size - 1) * BLOCK, flip=True)  # висит на верхней
+                    self.add("spike", x, FLOOR_Y + (lo + base_gap - 1) * BLOCK, flip=True)
             self.gate_lo = lo
             self.last = beat
             gate += 1
