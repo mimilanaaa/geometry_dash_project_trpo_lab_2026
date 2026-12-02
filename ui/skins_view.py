@@ -11,6 +11,7 @@ from ui import fx
 from ui import art
 from ui import skins
 from ui import form_view
+from ui import sounds
 from ui.widgets import Button, Menu, chunky, GREEN
 
 PER_PAGE = 16
@@ -120,6 +121,7 @@ class SkinsView(arcade.View):
             tx, ty = self.tab_center(i)
             if math.hypot(x - tx, y - ty) <= 30:
                 self.form = form
+                sounds.play("tick")
                 return
         for row in range(2):
             for i in range(len(skins.COLORS)):
@@ -129,6 +131,7 @@ class SkinsView(arcade.View):
                         skins.choose(color1=i)
                     else:
                         skins.choose(color2=i)
+                    sounds.play("select")
                     return
 
     def pick(self, i):
@@ -137,9 +140,11 @@ class SkinsView(arcade.View):
         if skins.is_open(skin_id):
             skins.choose(skin_id=skin_id)
             self.message = ""
+            sounds.play("select")
         else:
             self.message = skins.lock_text(skin_id)
             self.message_time = self.time
+            sounds.play("back")
 
     def on_key_press(self, key, modifiers):
         if key == arcade.key.ESCAPE:
@@ -148,11 +153,13 @@ class SkinsView(arcade.View):
             step = {arcade.key.LEFT: -1, arcade.key.RIGHT: 1, arcade.key.UP: -COLUMNS, arcade.key.DOWN: COLUMNS}[key]
             self.index = (self.index + step) % len(skins.SKINS)
             self.page = self.index // PER_PAGE
+            sounds.play("tick", 0.6)
         elif key in (arcade.key.ENTER, arcade.key.SPACE):
             self.pick(self.index)
         elif key == arcade.key.TAB:
             i = theme.FORM_ORDER.index(self.form)
             self.form = theme.FORM_ORDER[(i + 1) % len(theme.FORM_ORDER)]
+            sounds.play("tick")
 
     # --- рисование ---
 
