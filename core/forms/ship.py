@@ -13,6 +13,7 @@ class Ship(Form):
     name = "ship"
     height = physics.SHIP_HEIGHT
     can_bonk = True
+    has_ceiling = True
 
     def enter(self, player):
         player.vy *= 0.4

@@ -35,7 +35,7 @@ class FormSelectView(arcade.View):
         return left, bottom, card_w, 220
 
     def is_open(self, form):
-        return form in theme.FIRST_VERSION_FORMS
+        return form in theme.AVAILABLE_FORMS
 
     def on_update(self, delta_time):
         self.time += delta_time
@@ -54,7 +54,7 @@ class FormSelectView(arcade.View):
             fx.glow_circle(cx, cy + bob, 70, color, 60 + 30 * fx.pulse(self.time), 40)
         form_view.draw_form(form, cx, cy + bob, 110, -self.time * 60 if form in ("cube", "ball") else 0, color)
         fx.title(theme.FORM_NAMES[form].upper(), cx + 170, cy + 10, t["text"], 30, color, anchor_x="left")
-        state = "Доступна" if self.is_open(form) else "В следующей версии"
+        state = theme.FORM_CONTROLS.get(form, "Доступна") if self.is_open(form) else "В следующей версии"
         fx.text(state, cx + 172, cy - 20, t["good"] if self.is_open(form) else t["text_soft"], 13, theme.FONT,
                 bold=True)
 
@@ -62,7 +62,7 @@ class FormSelectView(arcade.View):
         self.clear()
         t = theme.get_theme()
         fx.background.draw(self.time, (self.mouse[0] - self.window.width / 2) * 0.6, 40)
-        header(self, "ВЫБОР ФОРМЫ", "В первой версии доступны куб и корабль", self.time)
+        header(self, "ВЫБОР ФОРМЫ", "С этой формы начнётся уровень, дальше её меняют порталы", self.time)
         self.draw_preview()
         for i, form in enumerate(self.forms):
             k = fx.appear(self.time, 0.1 + i * 0.06)
