@@ -226,12 +226,13 @@ class MainMenuView(BaseView):
 
 def save_button(on_save, saved, w, delay):
     """Кнопка «Сохранить уровень». После нажатия становится серой «Сохранено»."""
-    button = Button("СОХРАНЕНО" if saved else "СОХРАНИТЬ", w=w, h=50, color=(255, 190, 0), delay=delay)
+    button = Button("СОХРАНЕНО" if saved else "СОХРАНИТЬ", w=w, h=50, color=(255, 190, 0), delay=delay, sound="")
 
     def press():
         if on_save():
             button.label = "СОХРАНЕНО"
             button.enabled = False
+            sounds.play("save")
 
     button.action = press
     button.enabled = not saved
