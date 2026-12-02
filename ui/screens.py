@@ -324,7 +324,7 @@ class CompleteView(BaseView):
 
 
 class SettingsView(BaseView):
-    def __init__(self, on_back, on_help=None):
+    def __init__(self, on_back, on_help=None, on_rules=None):
         super().__init__()
         self.on_back = on_back
         self.on_help = on_help
@@ -334,6 +334,8 @@ class SettingsView(BaseView):
         self.drag = None
         self.back = Button("ГОТОВО", w=200, h=52, style="primary", action=self.close, delay=0.3)
         buttons = []
+        if on_rules:
+            buttons.append(Button("КАК ИГРАТЬ", w=200, h=52, action=lambda: self.leave(on_rules), delay=0.16))
         if on_help:
             buttons.append(Button("ПОМОЩЬ", w=200, h=52, action=lambda: self.leave(on_help), delay=0.22))
         self.menu = Menu(buttons + [self.back])
