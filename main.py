@@ -103,7 +103,7 @@ class App:
     def start_game(self):
         self.stop_game()
         self.game = GameView(self.level, self.form, self.track_path, self.attempt, self.hud,
-                             on_pause=self.show_pause, on_death=self.show_death,
+                             on_pause=self.show_pause, on_death=self.restart,
                              on_complete=self.show_complete)
         self.window.show_view(self.game)
 
@@ -115,15 +115,12 @@ class App:
         self.window.show_view(self.game)
 
     def restart(self):
+        # и после проигрыша, и из паузы новая попытка начинается сразу, без промежуточного окна
         self.attempt += 1
         self.start_game()
 
     def show_pause(self):
         self.window.show_view(PauseView(self.game, self.resume, self.restart, self.show_menu))
-
-    def show_death(self):
-        self.window.show_view(DeathView(self.attempt, self.game.percent(), self.hud.best_percent,
-                                        self.restart, self.show_menu, self.game))
 
     def show_complete(self):
         name = self.track_title or self.level.name
