@@ -9,6 +9,7 @@ from ui import form_view
 from ui import object_view
 from ui import shadow
 from ui import fx
+from ui.widgets import chip, chip_width
 from core import physics
 from core.game_loop import GameSession
 from music.loader import TrackPlayer
@@ -56,6 +57,9 @@ class GameView(arcade.View):
         self.started = False
         self.finished = False
         self.death_timer = 0.0
+        # рекорд до этой попытки: окна смерти больше нет, новый рекорд показываем прямо в забеге
+        self.best_before = hud.best_percent
+        self.new_record = False
         self.pieces = []
         self.flash = 0.0
         self.flash_color = (255, 255, 255)
@@ -139,6 +143,7 @@ class GameView(arcade.View):
 
             elif kind == "death":
                 self.music.stop()
+                self.new_record = int(s.percent()) > int(self.best_before)
 
                 p = s.player
                 color = theme.get_form_color(p.form_name)
@@ -252,12 +257,26 @@ class GameView(arcade.View):
                                               piece.y - half, piece.y + half, piece.color)
 
         self.hud.draw(s.percent(), self.attempt, p.form_name)
+        if self.new_record:
+            self.draw_record(w, h)
         controls = theme.FORM_CONTROLS.get(p.form_name, "Пробел — прыжок")
         fx.text(controls + "   Esc — пауза", 24, 22, fx.with_alpha(t["text_soft"], 170), 11, theme.FONT,
                 bold=True)
         if self.music.error:
             arcade.draw_text(self.music.error, w - 24, 24, t["accent"], 12, font_name=theme.FONT,
                              bold=True, anchor_x="right")
+
+    def draw_record(self, w, h):
+        """Пока фигура разлетается, по центру видно, что попытка дала новый рекорд."""
+        t = theme.get_theme()
+        k = fx.appear(self.death_timer, 0.0, 0.25)
+        if k <= 0:
+            return
+        size = 40 + 24 * fx.ease_out_back(k)
+        fx.title(str(int(self.session.percent())) + "%", w / 2, h / 2 + 24, fx.with_alpha(t["text"], 255 * k),
+                 size, t["good"], anchor_x="center")
+        label = "НОВЫЙ РЕКОРД"
+        chip(w / 2 - chip_width(label) / 2, h / 2 - 12, label, t["good"], True)
 
     # --- ввод ---
 
