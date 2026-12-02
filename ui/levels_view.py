@@ -5,6 +5,7 @@ from ui import theme
 from ui import fx
 from ui import library
 from ui import form_view
+from ui import sounds
 from ui.widgets import Button, Menu, chunky
 
 ROW_H = 92
@@ -39,7 +40,7 @@ class LevelsView(arcade.View):
         self.confirm = None  # запись, которую спрашиваем «удалить?»
         self.back = Button("", w=56, h=56, style="round", action=on_back, icon="back", sub="-")
         self.tracks = Button("К ТРЕКАМ", w=240, h=56, style="primary", action=on_tracks, delay=0.2)
-        self.yes = Button("УДАЛИТЬ", w=190, h=52, color=RED, action=self.delete_confirmed)
+        self.yes = Button("УДАЛИТЬ", w=190, h=52, color=RED, action=self.delete_confirmed, sound="")
         self.no = Button("ОТМЕНА", w=170, h=48, style="ghost", action=self.cancel_delete)
         self.rows = []
         self.menu = Menu([self.back])
@@ -71,6 +72,7 @@ class LevelsView(arcade.View):
     def delete_confirmed(self):
         if self.confirm is not None:
             library.delete(self.confirm)
+            sounds.play("delete")
         self.confirm = None
         self.reload()
 
@@ -182,6 +184,7 @@ class LevelsView(arcade.View):
         elif key in (arcade.key.UP, arcade.key.DOWN):
             self.index = max(0, min(len(self.rows) - 1, self.index + (1 if key == arcade.key.DOWN else -1)))
             self.follow()
+            sounds.play("tick", 0.6)
         elif key in (arcade.key.ENTER, arcade.key.SPACE):
             self.on_play(self.rows[self.index]["entry"])
         elif key == arcade.key.M:

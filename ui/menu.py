@@ -3,6 +3,7 @@ import arcade
 from ui import theme
 from ui import settings
 from ui import fx
+from ui import sounds
 from ui import form_view
 from ui.widgets import header, hint, chip
 
@@ -104,16 +105,20 @@ class FormSelectView(arcade.View):
     def choose(self):
         form = self.forms[self.index]
         if self.is_open(form):
+            sounds.play("select")
             self.on_choose(form)
         else:
+            sounds.play("back")
             self.message = theme.FORM_NAMES[form] + " появится в следующей версии"
             self.message_time = self.time
 
     def on_key_press(self, key, modifiers):
         if key == arcade.key.LEFT:
             self.index = (self.index - 1) % len(self.forms)
+            sounds.play("tick", 0.6)
         elif key == arcade.key.RIGHT:
             self.index = (self.index + 1) % len(self.forms)
+            sounds.play("tick", 0.6)
         elif key in (arcade.key.ENTER, arcade.key.SPACE):
             self.choose()
         elif key == arcade.key.T:
@@ -141,3 +146,4 @@ class FormSelectView(arcade.View):
             self.choose()
         else:
             self.index = i
+            sounds.play("tick")
