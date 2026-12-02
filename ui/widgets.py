@@ -124,7 +124,7 @@ class Button:
         b = y - h / 2
         alpha = 255 * k
         if self.style == "round":
-            chunky(l, b, w, h, w / 2, self.color or GREEN, alpha, self.press)
+            chunky(l, b, w, h, w / 2, (self.color or GREEN) if self.enabled else (125, 125, 140), alpha, self.press)
             self.draw_icon(x, y, w * 0.56, k)
             if self.label and self.sub != "-":
                 fx.label(self.label, x, b - 16, 10, anchor_x="center", alpha=alpha)
@@ -143,6 +143,8 @@ class Button:
                 fx.label(self.sub, x, b - 42, 10, color=(235, 235, 245), anchor_x="center", alpha=alpha)
             return
         color = self.color or (GREEN if self.style == "primary" else CYAN)
+        if not self.enabled:
+            color = (125, 125, 140)
         chunky(l, b, w, h, min(16, h / 2) * scale, color, alpha, self.press)
         fx.label(self.label, x, y, self.size * 1.05, anchor_x="center", anchor_y="center", alpha=alpha, scale=scale)
 

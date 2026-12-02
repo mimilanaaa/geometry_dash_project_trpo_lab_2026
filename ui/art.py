@@ -268,6 +268,17 @@ def icon(name):
             d.rectangle([n * 0.1, n * 0.48, n * 0.46, n * 0.84], fill=white, outline=dark, width=3 * S)
             d.ellipse([n * 0.52, n * 0.48, n * 0.88, n * 0.84], fill=white, outline=dark, width=3 * S)
             d.polygon([(c, n * 0.08), (n * 0.7, n * 0.42), (n * 0.3, n * 0.42)], fill=white, outline=dark, width=3 * S)
+        elif name == "list":
+            for i in range(3):
+                y = n * (0.2 + i * 0.27)
+                d.rectangle([n * 0.1, y, n * 0.28, y + n * 0.18], fill=white, outline=dark, width=3 * S)
+                d.rectangle([n * 0.36, y + n * 0.02, n * 0.9, y + n * 0.16], fill=white, outline=dark, width=3 * S)
+        elif name == "trash":
+            d.rectangle([n * 0.24, n * 0.3, n * 0.76, n * 0.9], fill=white, outline=dark, width=3 * S)
+            d.rectangle([n * 0.14, n * 0.18, n * 0.86, n * 0.3], fill=white, outline=dark, width=3 * S)
+            d.rectangle([n * 0.4, n * 0.08, n * 0.6, n * 0.18], fill=white, outline=dark, width=3 * S)
+            for fx_ in (0.38, 0.5, 0.62):
+                d.line([n * fx_, n * 0.42, n * fx_, n * 0.8], fill=dark, width=3 * S)
         elif name == "music":
             d.ellipse([n * 0.14, n * 0.58, n * 0.42, n * 0.84], fill=white, outline=dark, width=3 * S)
             d.ellipse([n * 0.56, n * 0.5, n * 0.84, n * 0.76], fill=white, outline=dark, width=3 * S)

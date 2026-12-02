@@ -18,6 +18,8 @@ from ui.level_viewer import LevelViewerView, make_demo_level
 from ui.game_view import GameView
 from ui.skins_view import SkinsView
 from ui import skins
+from ui import library
+from ui.levels_view import LevelsView
 
 WIDTH = 1280
 HEIGHT = 720
@@ -32,6 +34,8 @@ class App:
         self.track_path = None
         self.track_title = None
         self.level = None
+        # откуда уровень: сложность и вариант генерации нужны, чтобы его сохранить
+        self.level_info = {"difficulty": "normal", "seed": 1, "prepared": True}
         self.form = "cube"
         self.attempt = 1
         self.hud = Hud(WIDTH, HEIGHT)
@@ -43,7 +47,7 @@ class App:
         self.stop_game()
         self.window.show_view(MainMenuView(self.play, self.show_forms_only, self.show_settings, arcade.exit,
                                            on_map=self.open_map, last_track=self.last_track(),
-                                           on_skins=self.show_skins))
+                                           on_skins=self.show_skins, on_levels=self.show_levels))
 
     def show_skins(self):
         self.window.show_view(SkinsView(self.show_menu))
@@ -89,15 +93,49 @@ class App:
         self.window.show_view(LevelViewerView(level, self.show_track))
 
     def track_ready(self, path, result):
+        self.level_info = {"difficulty": result.get("difficulty", "normal"), "seed": result.get("seed", 1),
+                           "prepared": result.get("prepared", False)}
         self.level_ready(result["level"], path, result["file_name"])
 
-    def level_ready(self, level, track_path, title=None):
+    def level_ready(self, level, track_path, title=None, back=None):
         self.level = level
         self.track_path = track_path
         self.track_title = title
         self.hud.reset()
-        back = self.show_menu if self.demo else self.show_track
+        if back is None:
+            back = self.show_menu if self.demo else self.show_track
         self.window.show_view(FormSelectView(self.form_chosen, back, self.form))
+
+    # --- сохранённые уровни ---
+
+    def show_levels(self):
+        self.stop_game()
+        self.window.show_view(LevelsView(self.show_menu, self.play_saved, self.map_saved,
+                                         on_tracks=None if self.demo else self.show_track))
+
+    def play_saved(self, entry):
+        self.level_info = {"difficulty": entry.get("difficulty", "normal"), "seed": entry.get("seed", 1),
+                           "prepared": False}
+        self.level_ready(library.load_level(entry), library.track_of(entry), entry.get("title"),
+                         back=self.show_levels)
+
+    def map_saved(self, entry):
+        self.window.show_view(LevelViewerView(library.load_level(entry), self.show_levels))
+
+    def can_save(self):
+        return not self.demo and self.level is not None and not self.level_info.get("prepared")
+
+    def is_saved(self):
+        return self.can_save() and library.is_saved(self.level, self.level_info["difficulty"],
+                                                    self.level_info["seed"])
+
+    def save_current(self):
+        try:
+            library.save(self.level, self.track_path, self.level_info["difficulty"], self.level_info["seed"],
+                         self.track_title)
+            return True
+        except OSError:
+            return False
 
     def form_chosen(self, form):
         self.form = form
@@ -127,13 +165,17 @@ class App:
         self.start_game()
 
     def show_pause(self):
-        self.window.show_view(PauseView(self.game, self.resume, self.restart, self.show_menu))
+        self.window.show_view(PauseView(self.game, self.resume, self.restart, self.show_menu,
+                                        on_save=self.save_current if self.can_save() else None,
+                                        saved=self.is_saved()))
 
     def show_complete(self):
         skins.add_stat("completed")
         name = self.track_title or self.level.name
         self.window.show_view(CompleteView(name, self.attempt,
-                                           lambda: self.form_chosen(self.form), self.show_menu))
+                                           lambda: self.form_chosen(self.form), self.show_menu,
+                                           on_save=self.save_current if self.can_save() else None,
+                                           saved=self.is_saved()))
 
     def run(self):
         self.show_menu()

@@ -106,7 +106,8 @@ class BaseView(arcade.View):
 class MainMenuView(BaseView):
     GROUND = 118
 
-    def __init__(self, on_play, on_forms, on_settings, on_exit, on_map=None, last_track=None, on_skins=None):
+    def __init__(self, on_play, on_forms, on_settings, on_exit, on_map=None, last_track=None, on_skins=None,
+                 on_levels=None):
         super().__init__()
         self.last_track = last_track
         self.sparkles = fx.Sparkles()
@@ -116,13 +117,16 @@ class MainMenuView(BaseView):
         if on_skins:
             self.side.append(Button("СКИНЫ", w=150, h=150, style="card", action=on_skins, icon="cube",
                                     sub="Лица и цвета", color=(0, 190, 255), delay=0.25))
-        if on_map:
-            self.side.append(Button("КАРТА", w=150, h=150, style="card", action=on_map, icon="map",
-                                    sub="Генерации уровня", color=(255, 160, 0), delay=0.3))
+        if on_levels:
+            self.side.append(Button("УРОВНИ", w=150, h=150, style="card", action=on_levels, icon="list",
+                                    sub="Сохранённые", color=(255, 160, 0), delay=0.3))
         self.round = [
             Button("НАСТРОЙКИ", w=64, h=64, style="round", action=on_settings, icon="gear", delay=0.4),
             Button("ФОРМЫ", w=64, h=64, style="round", action=on_forms, icon="shapes", delay=0.45),
         ]
+        if on_map:
+            self.round.append(Button("КАРТА", w=64, h=64, style="round", action=on_map, icon="map", delay=0.5,
+                                     color=(0, 190, 255)))
         self.exit = Button("ВЫХОД", w=52, h=52, style="round", action=on_exit, icon="cross", delay=0.5,
                            color=(255, 70, 70), sub="-")
         self.cards = self.side
@@ -219,18 +223,35 @@ class MainMenuView(BaseView):
         fx.label("T — тема: " + t["title"], 24, 18, 10, font=theme.FONT, stroke=2)
 
 
+def save_button(on_save, saved, w, delay):
+    """Кнопка «Сохранить уровень». После нажатия становится серой «Сохранено»."""
+    button = Button("СОХРАНЕНО" if saved else "СОХРАНИТЬ", w=w, h=50, color=(255, 190, 0), delay=delay)
+
+    def press():
+        if on_save():
+            button.label = "СОХРАНЕНО"
+            button.enabled = False
+
+    button.action = press
+    button.enabled = not saved
+    return button
+
+
 class PauseView(BaseView):
     keeps_level_colors = True
 
-    def __init__(self, game_view, on_resume, on_restart, on_menu):
+    def __init__(self, game_view, on_resume, on_restart, on_menu, on_save=None, saved=False):
         super().__init__()
         self.game_view = game_view
         self.on_resume = on_resume
-        self.menu = Menu([
+        buttons = [
             Button("ПРОДОЛЖИТЬ", w=300, h=58, style="primary", action=on_resume, delay=0.05, size=17),
             Button("ЗАНОВО", w=300, h=52, action=on_restart, delay=0.1),
-            Button("В МЕНЮ", w=300, h=46, style="ghost", action=on_menu, delay=0.15, size=13),
-        ])
+        ]
+        if on_save:
+            buttons.append(save_button(on_save, saved, 300, 0.12))
+        buttons.append(Button("В МЕНЮ", w=300, h=46, style="ghost", action=on_menu, delay=0.15, size=13))
+        self.menu = Menu(buttons)
 
     def layout(self):
         cx = self.window.width / 2
@@ -248,9 +269,10 @@ class PauseView(BaseView):
         fx.overlay(int(170 * k))
         cx = self.window.width / 2
         cy = self.window.height / 2
+        extra = 70 * (len(self.menu.buttons) - 3)
         pw = 380 * (0.9 + 0.1 * fx.ease_out_back(k))
-        ph = 360 * (0.9 + 0.1 * fx.ease_out_back(k))
-        fx.glass(cx - pw / 2, cy - ph / 2 - 30, pw, ph, 24)
+        ph = (360 + extra) * (0.9 + 0.1 * fx.ease_out_back(k))
+        fx.glass(cx - pw / 2, cy - ph / 2 - 30 - extra / 2, pw, ph, 24)
         fx.title("ПАУЗА", cx, cy + 92, t["text"], 34, t["accent"], anchor_x="center")
         if self.game_view:
             percent = int(self.game_view.percent())
@@ -268,24 +290,24 @@ class PauseView(BaseView):
 class CompleteView(BaseView):
     keeps_level_colors = True
 
-    def __init__(self, level_name, attempts, on_retry, on_menu):
+    def __init__(self, level_name, attempts, on_retry, on_menu, on_save=None, saved=False):
         super().__init__()
         self.level_name = level_name
         self.attempts = attempts
         self.bursts = []
         self.next_burst = 0.0
-        self.menu = Menu([
-            Button("СЫГРАТЬ ЕЩЁ", w=280, h=58, style="primary", action=on_retry, delay=0.5, size=17),
-            Button("В МЕНЮ", w=280, h=46, style="ghost", action=on_menu, delay=0.58, size=13),
-        ])
+        buttons = [Button("СЫГРАТЬ ЕЩЁ", w=280, h=58, style="primary", action=on_retry, delay=0.5, size=17)]
+        if on_save:
+            buttons.append(save_button(on_save, saved, 280, 0.54))
+        buttons.append(Button("В МЕНЮ", w=280, h=46, style="ghost", action=on_menu, delay=0.58, size=13))
+        self.menu = Menu(buttons)
 
     def layout(self):
         cx = self.window.width / 2
         cy = self.window.height / 2
-        self.menu.buttons[0].x = cx
-        self.menu.buttons[0].y = cy - 120
-        self.menu.buttons[1].x = cx
-        self.menu.buttons[1].y = cy - 186
+        for i, b in enumerate(self.menu.buttons):
+            b.x = cx
+            b.y = cy - 120 - i * 62
 
     def on_update(self, delta_time):
         super().on_update(delta_time)
