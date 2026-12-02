@@ -337,6 +337,7 @@ class SettingsView(BaseView):
         if on_help:
             buttons.append(Button("ПОМОЩЬ", w=200, h=52, action=lambda: self.leave(on_help), delay=0.22))
         self.menu = Menu(buttons + [self.back])
+        self.menu.index = len(self.menu.buttons) - 1
 
     def close(self):
         settings.save()
@@ -395,7 +396,10 @@ class SettingsView(BaseView):
                 fx.text(str(settings.values[row]) + "%", r + 24, y, t["text"], 15, theme.FONT_TITLE,
                         anchor_y="center")
         self.menu.draw(self.time)
-        hint(self, "↑ ↓ — пункт   ← → — изменить   Esc — назад")
+        keys = "↑ ↓ — пункт   ← → — изменить   Tab — кнопки"
+        if self.on_help:
+            keys += "   F1 — помощь"
+        hint(self, keys + "   Esc — назад")
 
     def change(self, step):
         row = self.rows[self.index]
@@ -414,14 +418,22 @@ class SettingsView(BaseView):
         settings.values[self.rows[self.index]] = value
 
     def on_key_press(self, key, modifiers):
-        if key == arcade.key.UP:
-            self.index = (self.index - 1) % len(self.rows)
-        elif key == arcade.key.DOWN:
-            self.index = (self.index + 1) % len(self.rows)
+        if key in (arcade.key.UP, arcade.key.DOWN):
+            step = -1 if key == arcade.key.UP else 1
+            self.index = (self.index + step) % len(self.rows)
+            # стрелками снова выбираем пункты, а не кнопки внизу
+            self.menu.keyboard = False
+            self.menu.refresh()
         elif key == arcade.key.LEFT:
             self.change(-1)
         elif key == arcade.key.RIGHT:
             self.change(1)
+        elif key == arcade.key.TAB:
+            self.menu.on_key_press(key)
+        elif key == arcade.key.ENTER and self.menu.keyboard:
+            self.menu.on_key_press(key)
+        elif key == arcade.key.F1 and self.on_help:
+            self.leave(self.on_help)
         elif key in (arcade.key.ESCAPE, arcade.key.ENTER):
             self.close()
 
