@@ -1,17 +1,19 @@
+"""Быстрый генератор уровней Geometry Dash.
+
+Анализирует трек один раз, затем строит уровень по битам.
+Проверка ботом не запускается автоматически: это отдельная операция.
+"""
+
 import hashlib
 import math
 import random
-import sys
+import bisect
 from pathlib import Path
 
 from core import physics
 from generator.level_format import (
-    Level,
-    Obstacle,
-    Portal,
-    ObjectType,
-    FormType,
-    PortalType,
+    Level, Obstacle, Portal,
+    ObjectType, FormType, PortalType,
 )
 from music.beat_detect import analyze_track
 
@@ -25,59 +27,42 @@ SHIP_CELLS = int(physics.SHIP_CEILING // BLOCK)
 INTRO = 1.5
 OUTRO = 1.0
 PORTAL_CLEARANCE = 0.8
-SHIP_DURATION = 11.0
-UPSIDE_DURATION = 7.0
-CUBE_DURATION = 8.0
 
-APEX_SHIFT = (
-    physics.CUBE_JUMP_SPEED / physics.CUBE_GRAVITY
-    - physics.JUMP_LEAD_TIME
-)
-
+# Профили намеренно различаются не только интервалами,
+# но и разрешёнными типами конструкций.
 DIFFICULTIES = {
     "easy": {
-        "interval": 0.72,
-        "ship_interval": 0.62,
-        "ship_gap": 6,
-        "pattern_weights": {
-            "spike": 12,
-            "double": 15,
-            "triple": 2,
-            "stairs": 10,
-            "platforms": 10,
-            "tunnel": 8,
-            "orb": 5,
-            "pad": 8,
+        "interval": 0.95,
+        "ship_interval": 0.78,
+        "ship_gap": 7,
+        "patterns": {
+            "single": 65,
+            "double": 25,
+            "safe_pad": 10,
         },
     },
     "normal": {
-        "interval": 0.56,
-        "ship_interval": 0.48,
-        "ship_gap": 5,
-        "pattern_weights": {
-            "spike": 8,
-            "double": 20,
+        "interval": 0.68,
+        "ship_interval": 0.58,
+        "ship_gap": 6,
+        "patterns": {
+            "single": 30,
+            "double": 35,
             "triple": 8,
-            "stairs": 14,
-            "platforms": 12,
-            "tunnel": 12,
-            "orb": 8,
-            "pad": 10,
+            "orb": 12,
+            "safe_pad": 15,
         },
     },
     "hard": {
-        "interval": 0.46,
-        "ship_interval": 0.40,
+        "interval": 0.48,
+        "ship_interval": 0.43,
         "ship_gap": 4,
-        "pattern_weights": {
-            "spike": 5,
-            "double": 20,
-            "triple": 15,
-            "stairs": 16,
-            "platforms": 14,
-            "tunnel": 12,
-            "orb": 8,
-            "pad": 10,
+        "patterns": {
+            "single": 10,
+            "double": 35,
+            "triple": 25,
+            "orb": 15,
+            "safe_pad": 15,
         },
     },
 }
@@ -85,94 +70,85 @@ DIFFICULTIES = {
 
 def get_file_hash(filepath):
     digest = hashlib.sha256()
-
     with open(filepath, "rb") as file:
         for chunk in iter(lambda: file.read(65536), b""):
             digest.update(chunk)
-
     return digest.hexdigest()
 
 
 def make_sections(duration):
-    """
-    Создаёт временную последовательность игровых режимов.
-    Длительность корабля не зависит от количества препятствий.
-    """
-    sections = []
-    time = INTRO
+    """Создаёт последовательность игровых режимов."""
     end = max(INTRO, duration - OUTRO)
+    sections = []
+    current = INTRO
 
-    sequence = (
-        ("cube", CUBE_DURATION),
-        ("ship", SHIP_DURATION),
-        ("cube", CUBE_DURATION),
-        ("upside", UPSIDE_DURATION),
-        ("cube", CUBE_DURATION),
-        ("ship", SHIP_DURATION),
-        ("cube", CUBE_DURATION),
-    )
+    sequence = [
+        ("cube", 10.0),
+        ("ship", 9.0),
+        ("cube", 10.0),
+        ("upside", 6.0),
+        ("cube", 10.0),
+        ("ship", 9.0),
+        ("cube", 10.0),
+    ]
 
     index = 0
 
-    while time < end:
+    while current < end:
         kind, length = sequence[index % len(sequence)]
-        remaining = end - time
+        remaining = end - current
 
-        if kind == "ship" and remaining < 9.0:
+        # Не создаём короткую секцию корабля или перевёрнутой гравитации.
+        if kind == "ship" and remaining < 7.0:
             kind = "cube"
-            length = remaining
-
         elif kind == "upside" and remaining < 5.0:
             kind = "cube"
-            length = remaining
 
         length = min(length, remaining)
-
         if length <= 0:
             break
 
         if sections and sections[-1][0] == kind:
-            previous = sections[-1]
-            sections[-1] = (kind, previous[1], time + length)
+            sections[-1] = (kind, sections[-1][1], current + length)
         else:
-            sections.append((kind, time, time + length))
+            sections.append((kind, current, current + length))
 
-        time += length
+        current += length
         index += 1
 
     return sections
 
 
 def make_event_times(start, end, interval, beats):
-    """
-    Создаёт равномерную сетку событий.
-    Ближайшие музыкальные биты используются как точки привязки.
-    """
+    """Подбирает ближайшие биты без полного перебора массива для каждого события."""
     if end - start < 1.0:
         return []
 
-    beat_times = sorted(float(x) for x in beats)
+    beat_times = sorted(float(value) for value in beats)
     result = []
-    current = start + 0.75
+    current = start + 0.7
     last = -100.0
 
-    while current < end - 0.75:
-        nearest = current
+    while current < end - 0.7:
+        event_time = current
 
         if beat_times:
-            index = min(
-                range(len(beat_times)),
-                key=lambda i: abs(beat_times[i] - current),
-            )
+            index = bisect.bisect_left(beat_times, current)
+            candidates = []
 
-            candidate = beat_times[index]
+            if index < len(beat_times):
+                candidates.append(beat_times[index])
+            if index > 0:
+                candidates.append(beat_times[index - 1])
 
-            if abs(candidate - current) <= 0.12:
-                nearest = candidate
+            if candidates:
+                nearest = min(candidates, key=lambda value: abs(value - current))
+                if abs(nearest - current) <= 0.14:
+                    event_time = nearest
 
-        if nearest - last >= interval * 0.72:
-            result.append(nearest)
-            last = nearest
+        if event_time - last >= interval * 0.8:
+            result.append(event_time)
+            last = event_time
 
         current += interval
 
@@ -182,14 +158,10 @@ def make_event_times(start, end, interval, beats):
 class LevelBuilder:
     def __init__(self, seed, difficulty):
         self.rng = random.Random(seed)
-        self.cfg = DIFFICULTIES.get(
-            difficulty,
-            DIFFICULTIES["normal"],
-        )
-
+        self.difficulty = difficulty if difficulty in DIFFICULTIES else "normal"
+        self.cfg = DIFFICULTIES[self.difficulty]
         self.obstacles = []
         self.portals = []
-
         self.used_positions = set()
 
     def add_obstacle(self, kind, x, y, flip=False):
@@ -197,16 +169,11 @@ class LevelBuilder:
         y = float(y)
 
         key = (round(x, 2), round(y, 2), kind)
-
         if key in self.used_positions:
             return
 
         self.used_positions.add(key)
-
-        properties = {}
-
-        if flip:
-            properties["flip"] = True
+        properties = {"flip": True} if flip else {}
 
         self.obstacles.append(
             Obstacle(
@@ -230,154 +197,65 @@ class LevelBuilder:
         )
 
     def add_spike(self, x, upside=False):
-        if upside:
-            self.add_obstacle(
-                "spike",
-                x,
-                CEILING_Y - BLOCK,
-                flip=True,
-            )
-        else:
-            self.add_obstacle(
-                "spike",
-                x,
-                FLOOR_Y,
-            )
+        y = CEILING_Y - BLOCK if upside else FLOOR_Y
+        self.add_obstacle("spike", x, y, flip=upside)
 
     def add_block(self, x, height=0, upside=False):
         if upside:
             y = CEILING_Y - BLOCK * (height + 1)
         else:
             y = FLOOR_Y + BLOCK * height
-
         self.add_obstacle("block", x, y)
 
     def choose_pattern(self):
-        weights = self.cfg["pattern_weights"]
-        names = list(weights)
-
-        return self.rng.choices(
-            names,
-            weights=[weights[name] for name in names],
-            k=1,
-        )[0]
+        patterns = self.cfg["patterns"]
+        names = list(patterns)
+        weights = list(patterns.values())
+        return self.rng.choices(names, weights=weights, k=1)[0]
 
     def cube_pattern(self, time, upside=False):
         x = time * SPEED
         pattern = self.choose_pattern()
 
         if upside:
-            if pattern in ("spike", "double", "triple"):
-                count = {
-                    "spike": 1,
-                    "double": 2,
-                    "triple": 3,
-                }[pattern]
-
-                for i in range(count):
-                    self.add_spike(
-                        x + i * BLOCK * 0.9,
-                        upside=True,
-                    )
-
-            elif pattern == "stairs":
-                for i, height in enumerate((0, 1, 2)):
-                    self.add_block(
-                        x + i * BLOCK * 1.5,
-                        height,
-                        upside=True,
-                    )
-
-            elif pattern == "platforms":
-                for dx, height in (
-                    (0.0, 0),
-                    (1.5, 1),
-                    (3.0, 2),
-                    (4.5, 1),
-                ):
-                    self.add_block(
-                        x + dx * BLOCK,
-                        height,
-                        upside=True,
-                    )
-
+            if pattern == "triple":
+                count = 3
+            elif pattern == "double":
+                count = 2
             else:
-                self.add_spike(x, upside=True)
-                self.add_spike(x + BLOCK * 2, upside=True)
+                count = 1
 
+            for index in range(count):
+                self.add_spike(x + index * BLOCK * 1.15, upside=True)
             return
 
-        if pattern == "spike":
+        if pattern == "single":
             self.add_spike(x)
 
         elif pattern == "double":
+            # Между шипами оставлено небольшое, но не нулевое расстояние.
             self.add_spike(x)
-            self.add_spike(x + BLOCK * 0.9)
+            self.add_spike(x + BLOCK * 1.15)
 
         elif pattern == "triple":
-            for i in range(3):
-                self.add_spike(x + i * BLOCK * 0.85)
-
-        elif pattern == "stairs":
-            # Три последовательные ступени.
-            for i, height in enumerate((0, 1, 2)):
-                self.add_block(
-                    x + i * BLOCK * 1.5,
-                    height,
-                )
-
-            self.add_spike(x + BLOCK * 5)
-
-        elif pattern == "platforms":
-            for dx, height in (
-                (0.0, 1),
-                (1.5, 1),
-                (3.0, 2),
-                (4.5, 2),
-            ):
-                self.add_block(
-                    x + dx * BLOCK,
-                    height,
-                )
-
-            self.add_spike(x + BLOCK * 6)
-
-        elif pattern == "tunnel":
-            # Потолок расположен достаточно высоко для прыжка.
-            for i in range(6):
-                self.add_obstacle(
-                    "block",
-                    x + i * BLOCK,
-                    FLOOR_Y + BLOCK * 4,
-                )
-
-            self.add_spike(x + BLOCK * 1.5)
-            self.add_spike(x + BLOCK * 3.5)
+            self.add_spike(x)
+            self.add_spike(x + BLOCK * 1.05)
+            self.add_spike(x + BLOCK * 2.10)
 
         elif pattern == "orb":
             self.add_spike(x)
-
             self.add_obstacle(
                 "orb",
-                x + BLOCK * 1.15,
-                FLOOR_Y + BLOCK,
+                x + BLOCK * 1.5,
+                FLOOR_Y + BLOCK * 1.4,
             )
+            self.add_spike(x + BLOCK * 3.4)
 
-            self.add_spike(x + BLOCK * 3.5)
-
-        elif pattern == "pad":
-            self.add_obstacle(
-                "pad",
-                x,
-                FLOOR_Y,
-            )
-
-            self.add_block(
-                x + BLOCK * 2.7,
-                2,
-            )
-
-            self.add_spike(x + BLOCK * 5)
+        elif pattern == "safe_pad":
+            # Платформа не ставится на высоте, требующей невозможного прыжка.
+            self.add_obstacle("pad", x, FLOOR_Y)
+            self.add_block(x + BLOCK * 3.2, height=1)
+            self.add_spike(x + BLOCK * 5.5)
 
     def cube_section(self, start, end, beats, upside=False):
         times = make_event_times(
@@ -387,94 +265,55 @@ class LevelBuilder:
             beats,
         )
 
-        for time in times:
-            self.cube_pattern(time, upside)
+        for event_time in times:
+            self.cube_pattern(event_time, upside)
 
     def ship_section(self, start, end):
-        """
-        Корабль получает полноценную секцию фиксированной длительности.
-        Ворота перемещаются вверх-вниз, формируя волнообразный коридор.
-        """
-        self.add_portal(
-            start,
-            PortalType.FORM,
-            FormType.SHIP,
-        )
+        self.add_portal(start, PortalType.FORM, FormType.SHIP)
 
         gap = self.cfg["ship_gap"]
         interval = self.cfg["ship_interval"]
 
-        first_gate = start + 0.9
-        last_gate = end - 0.9
+        first_gate = start + 1.0
+        last_gate = end - 1.0
 
         if last_gate <= first_gate:
-            self.add_portal(
-                end,
-                PortalType.FORM,
-                FormType.CUBE,
-            )
+            self.add_portal(end, PortalType.FORM, FormType.CUBE)
             return
 
-        gate_times = []
-        time = first_gate
-
-        while time < last_gate:
-            gate_times.append(time)
-            time += interval
-
-        max_low = SHIP_CELLS - gap - 1
-        max_low = max(1, max_low)
-
+        max_low = max(1, SHIP_CELLS - gap - 1)
         phase = self.rng.uniform(0, math.tau)
         amplitude = max(1.0, (max_low - 1) / 2)
 
-        for index, gate_time in enumerate(gate_times):
-            wave = math.sin(
-                phase + index * 0.9
-            )
+        gate_time = first_gate
+        gate_index = 0
+        previous_low = None
 
-            low = round(
-                1 + amplitude + wave * amplitude
-            )
-
+        while gate_time < last_gate:
+            wave = math.sin(phase + gate_index * 0.85)
+            low = round(1 + amplitude + wave * amplitude)
             low = max(1, min(max_low, low))
+
+            # Не допускаем резкого скачка высоты прохода между воротами.
+            if previous_low is not None:
+                low = max(previous_low - 1, min(previous_low + 1, low))
 
             x = gate_time * SPEED
 
-            # Нижняя стена.
             for cell in range(low):
-                self.add_obstacle(
-                    "block",
-                    x,
-                    FLOOR_Y + cell * BLOCK,
-                )
+                self.add_block(x, cell)
 
-            # Верхняя стена.
             for cell in range(low + gap, SHIP_CELLS):
-                self.add_obstacle(
-                    "block",
-                    x,
-                    FLOOR_Y + cell * BLOCK,
-                )
+                self.add_block(x, cell)
 
-            # Редкие дополнительные выступы на стенках.
-            if index % 5 == 3:
-                if low > 1:
-                    self.add_spike(
-                        x + BLOCK * 0.45,
-                    )
+            previous_low = low
+            gate_index += 1
+            gate_time += interval
 
-        self.add_portal(
-            end,
-            PortalType.FORM,
-            FormType.CUBE,
-        )
+        self.add_portal(end, PortalType.FORM, FormType.CUBE)
 
     def upside_section(self, start, end, beats):
-        self.add_portal(
-            start,
-            PortalType.GRAVITY_FLIP,
-        )
+        self.add_portal(start, PortalType.GRAVITY_FLIP)
 
         self.cube_section(
             start + PORTAL_CLEARANCE,
@@ -483,34 +322,16 @@ class LevelBuilder:
             upside=True,
         )
 
-        self.add_portal(
-            end,
-            PortalType.GRAVITY_NORMAL,
-        )
+        self.add_portal(end, PortalType.GRAVITY_NORMAL)
 
     def build(self, beats, duration, name, bpm, track_name, track_hash):
-        sections = make_sections(duration)
-
-        for kind, start, end in sections:
+        for kind, start, end in make_sections(duration):
             if kind == "cube":
-                self.cube_section(
-                    start,
-                    end,
-                    beats,
-                )
-
+                self.cube_section(start, end, beats)
             elif kind == "ship":
-                self.ship_section(
-                    start,
-                    end,
-                )
-
+                self.ship_section(start, end)
             elif kind == "upside":
-                self.upside_section(
-                    start,
-                    end,
-                    beats,
-                )
+                self.upside_section(start, end, beats)
 
         self.obstacles.sort(key=lambda obj: (obj.x, obj.y))
         self.portals.sort(key=lambda portal: portal.x)
@@ -538,7 +359,6 @@ def build_level(
     track_hash="",
 ):
     builder = LevelBuilder(seed, difficulty)
-
     return builder.build(
         beats,
         duration,
@@ -549,229 +369,30 @@ def build_level(
     )
 
 
-def repair_level_at_failure(level, result, repair_number=0):
-    """
-    Удаляет препятствия только около места, где бот перестал проходить.
-    Порталы и остальные части уровня сохраняются.
-    """
-    speed = SPEED
-
-    # GameSession задаёт координату игрока с учётом временного упреждения.
-    player_x = (
-        result.time * speed
-        - physics.JUMP_LEAD_TIME * speed
-    )
-
-    # Постепенно расширяем окно, если предыдущего исправления оказалось мало.
-    before = 0.45
-    after = 1.8 + repair_number * 0.35
-
-    left = player_x - before * speed
-    right = player_x + after * speed
-
-    old_count = len(level.obstacles)
-
-    level.obstacles = [
-        obj
-        for obj in level.obstacles
-        if not (left <= obj.x <= right)
-    ]
-
-    removed = old_count - len(level.obstacles)
-
-    # Если рядом ничего не оказалось, ищем ближайшие препятствия впереди.
-    if removed == 0:
-        upcoming = [
-            obj
-            for obj in level.obstacles
-            if player_x < obj.x <= player_x + 5.0 * speed
-        ]
-
-        if upcoming:
-            nearest_x = min(obj.x for obj in upcoming)
-            right = nearest_x + 1.5 * speed
-
-            old_count = len(level.obstacles)
-
-            level.obstacles = [
-                obj
-                for obj in level.obstacles
-                if not (nearest_x - 0.5 * speed <= obj.x <= right)
-            ]
-
-            removed = old_count - len(level.obstacles)
-
-    level.obstacles.sort(key=lambda obj: obj.x)
-
-    print(
-        f"[Исправление {repair_number + 1}] "
-        f"точка {result.time:.2f} сек., "
-        f"удалено препятствий: {removed}"
-    )
-
-    return removed
-
-
-def repair_level_until_passed(
-    level,
-    max_repairs=30,
-    max_states=240,
-):
-    """
-    Проверяет одну и ту же карту и постепенно исправляет её
-    от места первой недоступной для бота области.
-    """
-    from generator.bot_check import check_level
-
-    for repair_number in range(max_repairs + 1):
-        result = check_level(
-            level,
-            form="cube",
-            max_states=max_states,
-        )
-
-        print(
-            f"[Проверка {repair_number + 1}] {result}"
-        )
-
-        if result.passed:
-            print(
-                "[+] Бот прошёл карту после "
-                f"{repair_number} исправлений."
-            )
-            return True
-
-        if repair_number == max_repairs:
-            break
-
-        removed = repair_level_at_failure(
-            level,
-            result,
-            repair_number,
-        )
-
-        if removed == 0:
-            print(
-                "[!] Не удалось найти препятствия "
-                "для локального исправления."
-            )
-            return False
-
-    return False
-
-
-def generate_checked_level(
-    beats,
-    bpm,
-    duration,
-    seed=42,
-    difficulty="normal",
-    name="Level",
-    track_name="",
-    track_hash="",
-    max_attempts=10,
-    max_repairs=30,
-    max_states=240,
-):
-    """
-    1. Генерирует карту.
-    2. Проверяет её ботом.
-    3. Исправляет места, где бот погибает.
-    4. Повторяет проверку.
-    5. Делает отдельную итоговую проверку.
-    """
-    from generator.bot_check import check_level
-
-    for attempt in range(max_attempts):
-        current_seed = seed + attempt
-
-        print()
-        print("=" * 55)
-        print(f"[Генерация] seed={current_seed}")
-        print("=" * 55)
-
-        level = build_level(
-            beats=beats,
-            bpm=bpm,
-            duration=duration,
-            seed=current_seed,
-            difficulty=difficulty,
-            name=name,
-            track_name=track_name,
-            track_hash=track_hash,
-        )
-
-        repaired = repair_level_until_passed(
-            level,
-            max_repairs=max_repairs,
-            max_states=max_states,
-        )
-
-        if not repaired:
-            print(
-                f"[!] seed={current_seed} "
-                "не удалось исправить."
-            )
-            continue
-
-        print()
-        print("[Финальная проверка]")
-
-        final_result = check_level(
-            level,
-            form="cube",
-            max_states=max_states * 2,
-        )
-
-        print(f"[Итог] {final_result}")
-
-        if final_result.passed and final_result.percent >= 100.0:
-            print(
-                f"[+] Уровень готов. "
-                f"seed={current_seed}"
-            )
-
-            return level
-
-        print(
-            "[!] Финальная проверка не пройдена. "
-            "Пробуем следующую генерацию."
-        )
-
-    raise RuntimeError(
-        f"Не удалось создать проверенный уровень "
-        f"за {max_attempts} генераций."
-    )
-
-
-def generate_level(
-    audio_path,
-    seed=42,
-    difficulty="normal",
-    max_attempts=100,
-):
+def generate_level(audio_path, seed=42, difficulty="normal"):
+    """Быстрая генерация: анализ трека + построение карты, без поиска ботом."""
+    audio_path = str(audio_path)
     print(f"[*] Анализ аудио: {audio_path}")
 
     try:
         audio = analyze_track(audio_path)
     except Exception as error:
-        raise RuntimeError(
-            f"Не удалось обработать аудио: {error}"
-        ) from error
+        raise RuntimeError(f"Не удалось обработать аудио: {error}") from error
 
-    return generate_checked_level(
+    print(
+        f"[*] Анализ завершён. BPM: {audio['bpm']:.1f}, "
+        f"битов: {len(audio['beat_times'])}"
+    )
+
+    return build_level(
         beats=audio["beat_times"],
         bpm=audio["bpm"],
         duration=audio["duration"],
         seed=seed,
         difficulty=difficulty,
         name=f"Auto_{Path(audio_path).stem}_{difficulty}",
-        track_name=audio.get(
-            "file_name",
-            Path(audio_path).name,
-        ),
+        track_name=audio.get("file_name", Path(audio_path).name),
         track_hash=get_file_hash(audio_path),
-        max_attempts=max_attempts,
     )
 
 
@@ -780,13 +401,9 @@ def save_level_to_file(level, output_dir="levels"):
     folder.mkdir(parents=True, exist_ok=True)
 
     safe_name = "".join(
-        char
-        for char in level.name
+        char for char in level.name
         if char.isalnum() or char in " _-"
-    ).strip()
-
-    if not safe_name:
-        safe_name = "level"
+    ).strip() or "level"
 
     output_path = folder / f"{safe_name}.json"
     level.to_json(str(output_path))
@@ -799,30 +416,18 @@ def save_level_to_file(level, output_dir="levels"):
 
 
 if __name__ == "__main__":
+    import sys
+
     if len(sys.argv) < 2:
-        print(
-            "Использование: "
-            "python -m generator.level_builder "
-            "<audio.mp3> [easy|normal|hard]"
-        )
+        print("Использование: python -m generator.level_builder <audio> [easy|normal|hard]")
         raise SystemExit(1)
 
     audio_path = sys.argv[1]
-    difficulty = (
-        sys.argv[2]
-        if len(sys.argv) > 2
-        else "normal"
-    )
+    difficulty = sys.argv[2] if len(sys.argv) > 2 else "normal"
 
     try:
-        level = generate_level(
-            audio_path,
-            seed=42,
-            difficulty=difficulty,
-        )
-
-        save_level_to_file(level)
-
-    except RuntimeError as error:
-        print(f"[!] {error}")
+        generated = generate_level(audio_path, difficulty=difficulty)
+        save_level_to_file(generated)
+    except Exception as error:
+        print(f"[!] Ошибка: {error}")
         raise SystemExit(1)
