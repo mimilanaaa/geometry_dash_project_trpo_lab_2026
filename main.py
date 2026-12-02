@@ -4,7 +4,6 @@
     python main.py --demo   то же, но со встроенным демо-уровнем без музыки
 """
 
-import os
 import sys
 import arcade
 
@@ -27,6 +26,7 @@ class App:
         self.demo = demo
         self.track_view = None
         self.track_path = None
+        self.track_title = None
         self.level = None
         self.form = "cube"
         self.attempt = 1
@@ -41,9 +41,9 @@ class App:
                                            on_map=self.open_map, last_track=self.last_track()))
 
     def last_track(self):
-        if self.level is None or not self.track_path:
+        if self.level is None or not self.track_title:
             return None
-        return {"name": os.path.basename(self.track_path), "bpm": self.level.bpm}
+        return {"name": self.track_title, "bpm": self.level.bpm}
 
     def open_map(self):
         level = self.level if self.level is not None else make_demo_level()
@@ -75,11 +75,12 @@ class App:
         self.window.show_view(LevelViewerView(level, self.show_track))
 
     def track_ready(self, path, result):
-        self.level_ready(result["level"], path)
+        self.level_ready(result["level"], path, result["file_name"])
 
-    def level_ready(self, level, track_path):
+    def level_ready(self, level, track_path, title=None):
         self.level = level
         self.track_path = track_path
+        self.track_title = title
         self.hud.reset()
         back = self.show_menu if self.demo else self.show_track
         self.window.show_view(FormSelectView(self.form_chosen, back, self.form))
@@ -117,7 +118,7 @@ class App:
                                         self.restart, self.show_menu, self.game))
 
     def show_complete(self):
-        name = os.path.basename(self.track_path) if self.track_path else self.level.name
+        name = self.track_title or self.level.name
         self.window.show_view(CompleteView(name, self.attempt,
                                            lambda: self.form_chosen(self.form), self.show_menu))
 

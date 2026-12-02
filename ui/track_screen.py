@@ -50,13 +50,24 @@ def format_time(seconds):
     return str(seconds // 60) + ":" + str(seconds % 60).zfill(2)
 
 
+def load_prepared_tracks():
+    try:
+        from generator.prepared import list_tracks
+        return list_tracks()
+    except Exception:
+        return []
+
+
 class TrackLoadView(arcade.View):
-    def __init__(self, on_ready, on_back=None, generate=None, on_map=None):
+    def __init__(self, on_ready, on_back=None, generate=None, on_map=None, prepared=None):
         super().__init__()
         self.on_ready = on_ready
         self.on_back = on_back
         self.on_map = on_map
         self.generate = generate
+        self.prepared = load_prepared_tracks() if prepared is None else prepared
+        self.prepared_index = -1
+        self.track = None  # готовый трек, если выбран он, а не свой файл
         self.state = "empty"
         self.path = ""
         self.error = ""
@@ -70,6 +81,8 @@ class TrackLoadView(arcade.View):
         self.difficulty = "normal"
         self.seed = 1
         self.choose_button = Button("ВЫБРАТЬ ФАЙЛ", w=230, h=54, action=self.open_dialog, delay=0.2)
+        self.prepared_button = Button("ГОТОВЫЙ ТРЕК", w=220, h=54, action=self.choose_prepared,
+                                      color=theme.FORM_COLORS["cube"])
         self.variant_button = Button("ЕЩЁ ВАРИАНТ", w=210, h=54, action=self.next_variant)
         self.map_button = Button("КАРТА", w=170, h=54, action=self.open_map, color=theme.FORM_COLORS["ship"])
         self.play_button = Button("ИГРАТЬ", w=210, h=60, style="primary", action=self.play, size=19)
@@ -79,8 +92,11 @@ class TrackLoadView(arcade.View):
         w = self.window.width
         done = self.state == "done"
         row = [self.choose_button]
+        if self.prepared and (self.track is None or len(self.prepared) > 1):
+            row.append(self.prepared_button)
         if done:
-            row = [self.choose_button, self.variant_button]
+            if self.track is None:
+                row.append(self.variant_button)
             if self.on_map:
                 row.append(self.map_button)
             row.append(self.play_button)
@@ -101,6 +117,8 @@ class TrackLoadView(arcade.View):
 
     def on_show_view(self):
         theme.clear_palette()
+        if self.state == "empty" and self.prepared:
+            self.choose_prepared()
         self.place_buttons()
 
     def on_resize(self, width, height):
@@ -128,7 +146,36 @@ class TrackLoadView(arcade.View):
         self.set_state("dialog")
         threading.Thread(target=worker, daemon=True).start()
 
+    def choose_prepared(self):
+        if self.busy() or not self.prepared:
+            return
+        self.prepared_index = (self.prepared_index + 1) % len(self.prepared)
+        self.track = self.prepared[self.prepared_index]
+        self.path = self.track.audio_path() if self.track.has_audio() else ""
+        self.seed = 1
+        self.load_prepared()
+
+    def load_prepared(self):
+        """Готовый уровень читается из JSON сразу, без анализа трека."""
+        track = self.track
+        self.result = None
+        if self.difficulty not in track.difficulties():
+            self.error = "Для сложности «" + DIFFICULTY_NAMES[self.difficulty].lower() + \
+                         "» готового уровня нет. Выберите другую: 1 2 3"
+            self.set_state("error")
+            return
+        try:
+            level = track.load_level(self.difficulty)
+        except Exception as e:
+            self.error = "Не удалось открыть готовый уровень: " + str(e)
+            self.set_state("error")
+            return
+        self.error = ""
+        self.result = {"bpm": level.bpm, "duration": level.duration, "file_name": track.title, "level": level}
+        self.set_state("done")
+
     def set_file(self, path):
+        self.track = None
         self.path = path
         self.result = None
         self.seed = 1
@@ -196,11 +243,13 @@ class TrackLoadView(arcade.View):
         if difficulty == self.difficulty or self.busy():
             return
         self.difficulty = difficulty
-        if self.result is not None:
+        if self.track is not None:
+            self.load_prepared()
+        elif self.result is not None:
             self.start_generation()
 
     def next_variant(self):
-        if self.busy() or self.result is None:
+        if self.busy() or self.result is None or self.track is not None:
             return
         self.seed += 1
         self.start_generation()
@@ -293,8 +342,13 @@ class TrackLoadView(arcade.View):
             r = self.result
             level = r["level"]
             fx.title(r["file_name"][:40], cx, pb + ph - 56, t["text"], 20, t["accent"], anchor_x="center")
-            fx.text(DIFFICULTY_NAMES[self.difficulty] + "  ·  вариант " + str(self.seed), cx, pb + ph - 80,
-                    t["text_soft"], 12, theme.FONT, bold=True, anchor_x="center")
+            if self.track is None:
+                info = DIFFICULTY_NAMES[self.difficulty] + "  ·  вариант " + str(self.seed)
+            elif self.path:
+                info = DIFFICULTY_NAMES[self.difficulty] + "  ·  готовый уровень"
+            else:
+                info = DIFFICULTY_NAMES[self.difficulty] + "  ·  без музыки: нет файла " + self.track.audio
+            fx.text(info, cx, pb + ph - 80, t["text_soft"], 12, theme.FONT, bold=True, anchor_x="center")
             sw = (pw - 60 - 3 * 14) / 4
             stats = [("ТЕМП", str(round(r["bpm"])), t["accent"]),
                      ("ДЛИТЕЛЬНОСТЬ", format_time(r["duration"]), t["text"]),
