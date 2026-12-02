@@ -9,7 +9,7 @@ from ui import settings
 from ui import fx
 from ui.widgets import Button, Menu, header, hint, chip, chip_width
 
-FORMATS = [".mp3", ".wav", ".ogg", ".flac", ".m4a"]
+FORMATS = [".mp3", ".wav", ".ogg", ".flac"]
 MIN_SECONDS = 30
 MAX_SECONDS = 600
 
@@ -23,7 +23,7 @@ DIALOG_CODE = (
     "root.withdraw()\n"
     "root.attributes('-topmost', True)\n"
     "path = filedialog.askopenfilename(title='Выберите трек', "
-    "filetypes=[('Аудио', '*.mp3 *.wav *.ogg *.flac *.m4a'), ('Все файлы', '*.*')])\n"
+    "filetypes=[('Аудио', '*.mp3 *.wav *.ogg *.flac'), ('Все файлы', '*.*')])\n"
     "print(path)\n"
 )
 
@@ -33,7 +33,7 @@ def check_file(path):
         return "Файл не найден"
     ext = os.path.splitext(path)[1].lower()
     if ext not in FORMATS:
-        return "Формат не поддерживается. Нужен MP3, WAV, OGG, FLAC или M4A"
+        return "Формат не поддерживается. Нужен MP3, WAV, OGG или FLAC"
     return ""
 
 
@@ -305,7 +305,7 @@ class TrackLoadView(arcade.View):
         w = self.window.width
         h = self.window.height
         fx.background.draw(self.time, (self.mouse[0] - w / 2) * 0.6, 40)
-        header(self, "ТРЕК", "MP3, WAV, OGG, FLAC, M4A · от 30 секунд до 10 минут", self.time)
+        header(self, "ТРЕК", "MP3, WAV, OGG, FLAC · от 30 секунд до 10 минут", self.time)
 
         for d, x, y, cw in self.difficulty_rects():
             chip(x, y, DIFFICULTY_NAMES[d], t["accent"], d == self.difficulty)

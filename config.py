@@ -31,6 +31,6 @@ DIFFICULTY_STEPS = {
     "hard": 1,
 }
 
-AUDIO_FORMATS = [".mp3", ".wav", ".ogg", ".flac", ".m4a"]
+AUDIO_FORMATS = [".mp3", ".wav", ".ogg", ".flac"]
 MIN_TRACK_SECONDS = 30
 MAX_TRACK_SECONDS = 600
