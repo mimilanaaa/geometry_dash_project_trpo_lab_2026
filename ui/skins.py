@@ -1,0 +1,429 @@
+"""Скины игрока: лица и узоры кубика, два цвета, условия открытия.
+
+Магазина пока нет, поэтому часть скинов открыта сразу, а остальные
+открываются за попытки и пройденные уровни (как замки в Geometry Dash).
+Картинки рисуются через PIL один раз и кэшируются.
+"""
+
+import math
+from PIL import Image, ImageDraw
+from ui import fx
+from ui import settings
+
+COLORS = [
+    (255, 150, 20), (255, 225, 0), (140, 255, 40), (0, 200, 80), (0, 230, 200), (0, 200, 255),
+    (40, 110, 255), (130, 60, 255), (200, 90, 255), (255, 80, 200), (255, 40, 70), (180, 30, 30),
+    (160, 95, 45), (255, 190, 150), (255, 255, 255), (170, 170, 185), (90, 90, 105), (30, 30, 40),
+]
+
+# (id, название, лицо, узор, условие открытия: None или (что считать, сколько))
+SKINS = [
+    ("classic", "Классика", "classic", "inner", None),
+    ("smile", "Улыбка", "smile", "plain", None),
+    ("wow", "Удивление", "wow", "frame", None),
+    ("cool", "Очки", "cool", "band", None),
+    ("wink", "Подмигивание", "wink", "split", None),
+    ("angry", "Злюка", "angry", "inner", None),
+    ("happy", "Радость", "happy", "dots", None),
+    ("pixel", "Пиксель", "pixel", "checker", None),
+    ("sleepy", "Соня", "sleepy", "plain", ("attempts", 10)),
+    ("robot", "Робот", "robot", "frame", ("attempts", 25)),
+    ("cat", "Котик", "cat", "inner", ("attempts", 50)),
+    ("vampire", "Вампир", "vampire", "split", ("attempts", 75)),
+    ("tongue", "Дразнилка", "tongue", "stripes", ("attempts", 100)),
+    ("hearts", "Влюблён", "hearts", "plain", ("attempts", 150)),
+    ("dizzy", "Кружится", "dizzy", "checker", ("attempts", 200)),
+    ("mustache", "Усач", "mustache", "band", ("attempts", 300)),
+    ("star", "Звезда", "star", "corners", ("completed", 1)),
+    ("cyclops", "Циклоп", "cyclops", "frame", ("completed", 2)),
+    ("ninja", "Ниндзя", "ninja", "plain", ("completed", 3)),
+    ("alien", "Пришелец", "alien", "dots", ("completed", 4)),
+    ("visor", "Визор", "visor", "stripes", ("completed", 5)),
+    ("skull", "Череп", "skull", "corners", ("completed", 7)),
+    ("teeth", "Оскал", "teeth", "split", ("completed", 10)),
+    ("king", "Король", "king", "inner", ("completed", 15)),
+]
+
+SKIN_IDS = [s[0] for s in SKINS]
+WHAT = {"attempts": "Сделай {n} попыток", "completed": "Пройди уровней: {n}"}
+
+BLACK = (0, 0, 0, 255)
+WHITE = (255, 255, 255, 255)
+
+
+# --- выбор игрока ---
+
+def stats():
+    return settings.values.setdefault("stats", {"attempts": 0, "completed": 0})
+
+
+def add_stat(name, amount=1):
+    s = stats()
+    s[name] = s.get(name, 0) + amount
+    settings.save()
+
+
+def skin_info(skin_id):
+    for s in SKINS:
+        if s[0] == skin_id:
+            return s
+    return SKINS[0]
+
+
+def is_open(skin_id):
+    rule = skin_info(skin_id)[4]
+    if rule is None:
+        return True
+    return stats().get(rule[0], 0) >= rule[1]
+
+
+def lock_text(skin_id):
+    rule = skin_info(skin_id)[4]
+    if rule is None:
+        return ""
+    have = stats().get(rule[0], 0)
+    return WHAT[rule[0]].format(n=rule[1]) + "  (" + str(min(have, rule[1])) + "/" + str(rule[1]) + ")"
+
+
+def current():
+    """(id скина, цвет 1, цвет 2) с учётом того, что скин мог оказаться закрыт."""
+    v = settings.values
+    skin_id = v.get("skin", "classic")
+    if skin_id not in SKIN_IDS or not is_open(skin_id):
+        skin_id = "classic"
+    c1 = COLORS[v.get("color1", 0) % len(COLORS)]
+    c2 = COLORS[v.get("color2", 1) % len(COLORS)]
+    return skin_id, c1, c2
+
+
+def choose(skin_id=None, color1=None, color2=None):
+    if skin_id is not None:
+        settings.values["skin"] = skin_id
+    if color1 is not None:
+        settings.values["color1"] = color1
+    if color2 is not None:
+        settings.values["color2"] = color2
+    settings.save()
+
+
+# --- рисование ---
+
+def _lighter(c, k):
+    return tuple(int(c[i] + (255 - c[i]) * k) for i in range(3))
+
+
+def _darker(c, k):
+    return tuple(int(c[i] * k) for i in range(3))
+
+
+def _gradient_square(d, box, c1):
+    l, t, r, b = box
+    top = _lighter(c1, 0.25)
+    bottom = _darker(c1, 0.72)
+    h = int(b - t)
+    for i in range(h + 1):
+        k = i / max(1, h)
+        c = tuple(int(top[j] * (1 - k) + bottom[j] * k) for j in range(3))
+        d.line([l, t + i, r, t + i], fill=c + (255,))
+
+
+def _pattern(d, box, kind, c2):
+    l, t, r, b = box
+    n = r - l
+    c = c2 + (255,)
+    if kind == "inner":
+        q = n * 0.1
+        w = max(3, int(n * 0.07))
+        d.rectangle([l + q, t + q, r - q, b - q], outline=BLACK, width=w + max(2, int(n * 0.03)))
+        d.rectangle([l + q + 1, t + q + 1, r - q - 1, b - q - 1], outline=c, width=w)
+    elif kind == "frame":
+        w = int(n * 0.12)
+        d.rectangle([l, t, r, b], outline=c, width=w)
+        d.rectangle([l + w, t + w, r - w, b - w], outline=BLACK, width=max(2, int(n * 0.025)))
+    elif kind == "band":
+        d.rectangle([l, t + n * 0.72, r, b], fill=c)
+        d.line([l, t + n * 0.72, r, t + n * 0.72], fill=BLACK, width=max(2, int(n * 0.03)))
+    elif kind == "split":
+        d.polygon([(r, t), (r, b), (l, b)], fill=c)
+        d.line([(r, t), (l, b)], fill=BLACK, width=max(2, int(n * 0.03)))
+    elif kind == "dots":
+        for fx_, fy in ((0.18, 0.18), (0.82, 0.18), (0.18, 0.82), (0.82, 0.82)):
+            k = n * 0.08
+            d.ellipse([l + n * fx_ - k, t + n * fy - k, l + n * fx_ + k, t + n * fy + k], fill=c, outline=BLACK,
+                      width=max(1, int(n * 0.02)))
+    elif kind == "checker":
+        h = n / 2
+        d.rectangle([l, t, l + h, t + h], fill=c)
+        d.rectangle([l + h, t + h, r, b], fill=c)
+    elif kind == "stripes":
+        step = n / 4
+        for i in range(-4, 5):
+            x0 = l + i * step
+            d.polygon([(x0, b), (x0 + step * 0.5, b), (x0 + step * 0.5 + n, t), (x0 + n, t)], fill=c)
+    elif kind == "corners":
+        k = n * 0.24
+        for cx, cy in ((l, t), (r - k, t), (l, b - k), (r - k, b - k)):
+            d.rectangle([cx, cy, cx + k, cy + k], fill=c, outline=BLACK, width=max(1, int(n * 0.025)))
+
+
+def _eye(d, cx, cy, r, look=0.0):
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=WHITE, outline=BLACK, width=max(2, int(r * 0.35)))
+    p = r * 0.5
+    d.ellipse([cx - p + look * r * 0.4, cy - p, cx + p + look * r * 0.4, cy + p], fill=BLACK)
+
+
+def _heart(d, cx, cy, r, color):
+    d.ellipse([cx - r, cy - r * 0.8, cx, cy + r * 0.2], fill=color)
+    d.ellipse([cx, cy - r * 0.8, cx + r, cy + r * 0.2], fill=color)
+    d.polygon([(cx - r * 0.98, cy - r * 0.15), (cx + r * 0.98, cy - r * 0.15), (cx, cy + r)], fill=color)
+
+
+def _star(d, cx, cy, r, color):
+    pts = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5
+        rr = r if i % 2 == 0 else r * 0.45
+        pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
+    d.polygon(pts, fill=color, outline=BLACK)
+
+
+def _face(d, box, face, c2):
+    l, t, r, b = box
+    n = r - l
+    lw = max(2, int(n * 0.06))
+    ex1, ex2, ey = l + n * 0.3, l + n * 0.7, t + n * 0.4
+    my = t + n * 0.7
+    if face == "classic":
+        k = n * 0.09
+        for ex in (ex1, ex2):
+            d.rectangle([ex - k, ey - k, ex + k, ey + k], fill=BLACK)
+        d.rectangle([l + n * 0.28, my - n * 0.035, l + n * 0.72, my + n * 0.035], fill=BLACK)
+    elif face == "smile":
+        k = n * 0.085
+        for ex in (ex1, ex2):
+            d.ellipse([ex - k, ey - k, ex + k, ey + k], fill=BLACK)
+        d.arc([l + n * 0.27, t + n * 0.45, l + n * 0.73, t + n * 0.78], 20, 160, fill=BLACK, width=lw)
+    elif face == "wow":
+        _eye(d, ex1, ey, n * 0.13)
+        _eye(d, ex2, ey, n * 0.13)
+        k = n * 0.07
+        d.ellipse([l + n / 2 - k, my - k * 1.2, l + n / 2 + k, my + k * 1.2], fill=BLACK)
+    elif face == "cool":
+        d.rectangle([l + n * 0.14, ey - n * 0.03, r - n * 0.14, ey + n * 0.02], fill=BLACK)
+        for ex in (ex1, ex2):
+            d.rounded_rectangle([ex - n * 0.15, ey - n * 0.06, ex + n * 0.15, ey + n * 0.13], n * 0.05, fill=BLACK)
+        d.line([l + n * 0.36, my, l + n * 0.66, my - n * 0.05], fill=BLACK, width=lw)
+    elif face == "wink":
+        k = n * 0.085
+        d.ellipse([ex1 - k, ey - k, ex1 + k, ey + k], fill=BLACK)
+        d.arc([ex2 - k * 1.4, ey - k, ex2 + k * 1.4, ey + k * 1.6], 200, 340, fill=BLACK, width=lw)
+        d.arc([l + n * 0.3, t + n * 0.48, l + n * 0.72, t + n * 0.78], 20, 160, fill=BLACK, width=lw)
+    elif face == "angry":
+        k = n * 0.08
+        for ex, s in ((ex1, 1), (ex2, -1)):
+            d.rectangle([ex - k, ey - k * 0.4, ex + k, ey + k * 1.2], fill=BLACK)
+            d.line([ex - n * 0.13 * s, ey - n * 0.15, ex + n * 0.12 * s, ey - n * 0.06], fill=BLACK, width=lw)
+        d.arc([l + n * 0.3, my - n * 0.02, l + n * 0.7, my + n * 0.2], 200, 340, fill=BLACK, width=lw)
+    elif face == "happy":
+        k = n * 0.1
+        for ex in (ex1, ex2):
+            d.arc([ex - k, ey - k * 0.6, ex + k, ey + k * 1.4], 200, 340, fill=BLACK, width=lw)
+        d.chord([l + n * 0.28, t + n * 0.5, l + n * 0.72, t + n * 0.84], 0, 180, fill=BLACK)
+        d.chord([l + n * 0.38, t + n * 0.66, l + n * 0.62, t + n * 0.82], 0, 180, fill=(255, 90, 110, 255))
+    elif face == "pixel":
+        k = n * 0.1
+        for ex in (ex1, ex2):
+            d.rectangle([ex - k, ey - k, ex + k, ey + k], fill=BLACK)
+            d.rectangle([ex - k, ey - k, ex, ey], fill=WHITE)
+        for i, dy in enumerate((0, 1, 1, 1, 1, 0)):
+            x0 = l + n * (0.22 + i * 0.093)
+            d.rectangle([x0, my - n * 0.05 + dy * n * 0.06, x0 + n * 0.093, my + dy * n * 0.06], fill=BLACK)
+    elif face == "sleepy":
+        k = n * 0.1
+        for ex in (ex1, ex2):
+            d.arc([ex - k, ey - k, ex + k, ey + k], 20, 160, fill=BLACK, width=lw)
+        k = n * 0.05
+        d.ellipse([l + n / 2 - k, my - k, l + n / 2 + k, my + k], outline=BLACK, width=lw // 2 + 1)
+        z = n * 0.1
+        zx, zy = r - n * 0.24, t + n * 0.1
+        d.line([(zx, zy), (zx + z, zy), (zx, zy + z), (zx + z, zy + z)], fill=BLACK, width=max(2, lw // 2))
+    elif face == "robot":
+        d.rounded_rectangle([l + n * 0.14, ey - n * 0.13, r - n * 0.14, ey + n * 0.13], n * 0.06, fill=BLACK)
+        k = n * 0.06
+        for ex in (ex1, ex2):
+            d.ellipse([ex - k, ey - k, ex + k, ey + k], fill=c2 + (255,))
+        d.rectangle([l + n * 0.3, my - n * 0.06, r - n * 0.3, my + n * 0.08], fill=BLACK)
+        for i in range(1, 4):
+            x0 = l + n * (0.3 + i * 0.1)
+            d.line([x0, my - n * 0.06, x0, my + n * 0.08], fill=c2 + (255,), width=max(1, lw // 2))
+    elif face == "cat":
+        d.polygon([(l + n * 0.06, t + n * 0.04), (l + n * 0.3, t + n * 0.08), (l + n * 0.08, t + n * 0.3)], fill=BLACK)
+        d.polygon([(r - n * 0.06, t + n * 0.04), (r - n * 0.3, t + n * 0.08), (r - n * 0.08, t + n * 0.3)], fill=BLACK)
+        k = n * 0.08
+        for ex in (ex1, ex2):
+            d.ellipse([ex - k, ey - k * 1.3, ex + k, ey + k * 1.3], fill=BLACK)
+        cx = l + n / 2
+        d.polygon([(cx - n * 0.06, my - n * 0.1), (cx + n * 0.06, my - n * 0.1), (cx, my - n * 0.03)], fill=BLACK)
+        d.arc([cx - n * 0.12, my - n * 0.08, cx, my + n * 0.06], 0, 180, fill=BLACK, width=max(2, lw // 2))
+        d.arc([cx, my - n * 0.08, cx + n * 0.12, my + n * 0.06], 0, 180, fill=BLACK, width=max(2, lw // 2))
+        for s in (-1, 1):
+            for dy in (-0.04, 0.03):
+                d.line([cx + s * n * 0.2, my + dy * n - n * 0.06, cx + s * n * 0.38, my + dy * n * 2 - n * 0.06],
+                       fill=BLACK, width=max(1, lw // 3))
+    elif face == "vampire":
+        k = n * 0.08
+        for ex in (ex1, ex2):
+            d.ellipse([ex - k, ey - k, ex + k, ey + k], fill=(200, 0, 30, 255), outline=BLACK, width=lw // 2)
+        d.line([l + n * 0.26, my, r - n * 0.26, my], fill=BLACK, width=lw)
+        for fxp in (0.38, 0.62):
+            x0 = l + n * fxp
+            d.polygon([(x0 - n * 0.05, my), (x0 + n * 0.05, my), (x0, my + n * 0.12)], fill=WHITE, outline=BLACK)
+    elif face == "tongue":
+        k = n * 0.085
+        for ex in (ex1, ex2):
+            d.ellipse([ex - k, ey - k, ex + k, ey + k], fill=BLACK)
+        d.line([l + n * 0.28, my - n * 0.04, r - n * 0.28, my - n * 0.04], fill=BLACK, width=lw)
+        d.chord([l + n * 0.44, my - n * 0.1, l + n * 0.66, my + n * 0.16], 0, 180, fill=(255, 90, 120, 255),
+                outline=BLACK, width=max(2, lw // 2))
+    elif face == "hearts":
+        for ex in (ex1, ex2):
+            _heart(d, ex, ey, n * 0.12, (255, 40, 90, 255))
+        d.arc([l + n * 0.3, t + n * 0.5, l + n * 0.7, t + n * 0.78], 20, 160, fill=BLACK, width=lw)
+    elif face == "dizzy":
+        k = n * 0.08
+        for ex in (ex1, ex2):
+            d.line([ex - k, ey - k, ex + k, ey + k], fill=BLACK, width=lw)
+            d.line([ex - k, ey + k, ex + k, ey - k], fill=BLACK, width=lw)
+        pts = [(l + n * (0.26 + i * 0.06), my + (n * 0.04 if i % 2 else -n * 0.04)) for i in range(9)]
+        d.line(pts, fill=BLACK, width=max(2, lw // 2 + 1), joint="curve")
+    elif face == "mustache":
+        k = n * 0.085
+        for ex in (ex1, ex2):
+            d.ellipse([ex - k, ey - k, ex + k, ey + k], fill=BLACK)
+        cx = l + n / 2
+        d.chord([cx - n * 0.3, my - n * 0.12, cx, my + n * 0.08], 0, 180, fill=BLACK)
+        d.chord([cx, my - n * 0.12, cx + n * 0.3, my + n * 0.08], 0, 180, fill=BLACK)
+    elif face == "star":
+        for ex in (ex1, ex2):
+            _star(d, ex, ey, n * 0.13, (255, 230, 40, 255))
+        d.chord([l + n * 0.32, t + n * 0.56, l + n * 0.68, t + n * 0.8], 0, 180, fill=BLACK)
+    elif face == "cyclops":
+        _eye(d, l + n / 2, ey, n * 0.18)
+        pts = [(l + n * (0.24 + i * 0.065), my + (n * 0.07 if i % 2 else -n * 0.02)) for i in range(9)]
+        d.line(pts, fill=BLACK, width=max(2, lw // 2 + 1))
+    elif face == "ninja":
+        d.rectangle([l, ey - n * 0.12, r, ey + n * 0.12], fill=BLACK)
+        for ex, s in ((ex1, 1), (ex2, -1)):
+            d.polygon([(ex - n * 0.1, ey - n * 0.02 * s), (ex + n * 0.1, ey + n * 0.02 * s), (ex, ey + n * 0.05)],
+                      fill=WHITE)
+        d.polygon([(r, ey), (r - n * 0.02, ey + n * 0.3), (r - n * 0.12, ey + n * 0.12)], fill=BLACK)
+    elif face == "alien":
+        k = n * 0.075
+        for ex, eyy in ((ex1, ey + n * 0.04), (l + n / 2, ey - n * 0.1), (ex2, ey + n * 0.04)):
+            d.ellipse([ex - k, eyy - k, ex + k, eyy + k], fill=(150, 255, 80, 255), outline=BLACK, width=lw // 2)
+            d.ellipse([ex - k * 0.4, eyy - k * 0.4, ex + k * 0.4, eyy + k * 0.4], fill=BLACK)
+        d.ellipse([l + n * 0.42, my - n * 0.03, l + n * 0.58, my + n * 0.07], fill=BLACK)
+    elif face == "visor":
+        d.rounded_rectangle([l + n * 0.1, ey - n * 0.08, r - n * 0.1, ey + n * 0.08], n * 0.08, fill=BLACK)
+        d.rounded_rectangle([l + n * 0.16, ey - n * 0.035, r - n * 0.16, ey + n * 0.035], n * 0.03,
+                            fill=c2 + (255,))
+        d.line([l + n * 0.38, my, r - n * 0.38, my], fill=BLACK, width=lw)
+    elif face == "skull":
+        k = n * 0.12
+        for ex in (ex1, ex2):
+            d.ellipse([ex - k, ey - k, ex + k, ey + k * 1.1], fill=BLACK)
+        cx = l + n / 2
+        d.polygon([(cx, ey + n * 0.1), (cx - n * 0.05, ey + n * 0.2), (cx + n * 0.05, ey + n * 0.2)], fill=BLACK)
+        d.rectangle([l + n * 0.3, my, r - n * 0.3, my + n * 0.1], fill=WHITE, outline=BLACK, width=max(1, lw // 3))
+        for i in range(1, 4):
+            x0 = l + n * (0.3 + i * 0.1)
+            d.line([x0, my, x0, my + n * 0.1], fill=BLACK, width=max(1, lw // 3))
+    elif face == "teeth":
+        k = n * 0.08
+        for ex, s in ((ex1, 1), (ex2, -1)):
+            d.polygon([(ex - k * s, ey - k), (ex + k * s, ey), (ex - k * s, ey + k)], fill=BLACK)
+        d.rounded_rectangle([l + n * 0.2, my - n * 0.08, r - n * 0.2, my + n * 0.12], n * 0.05, fill=BLACK)
+        for i in range(5):
+            x0 = l + n * (0.24 + i * 0.105)
+            d.polygon([(x0, my - n * 0.06), (x0 + n * 0.09, my - n * 0.06), (x0 + n * 0.045, my + n * 0.03)],
+                      fill=WHITE)
+    elif face == "king":
+        cx = l + n / 2
+        crown = [(l + n * 0.22, t + n * 0.24), (l + n * 0.22, t + n * 0.04), (l + n * 0.36, t + n * 0.15),
+                 (cx, t + n * 0.02), (r - n * 0.36, t + n * 0.15), (r - n * 0.22, t + n * 0.04),
+                 (r - n * 0.22, t + n * 0.24)]
+        d.polygon(crown, fill=(255, 215, 0, 255), outline=BLACK, width=max(2, lw // 2))
+        k = n * 0.075
+        for ex in (ex1, ex2):
+            d.ellipse([ex - k, ey - k + n * 0.04, ex + k, ey + k + n * 0.04], fill=BLACK)
+        d.arc([l + n * 0.32, t + n * 0.5, l + n * 0.68, t + n * 0.76], 20, 160, fill=BLACK, width=lw)
+
+
+def _cube(d, box, skin_id, c1, c2):
+    info = skin_info(skin_id)
+    l, t, r, b = box
+    n = r - l
+    border = max(3, int(n * 0.07))
+    d.rectangle(box, fill=BLACK)
+    inner = (l + border, t + border, r - border, b - border)
+    _gradient_square(d, inner, c1)
+    _pattern(d, inner, info[3], c2)
+    d.rectangle(inner, outline=_lighter(c1, 0.45) + (255,), width=max(1, int(n * 0.02)))
+    _face(d, inner, info[2], c2)
+
+
+def _outlined(d, points, fill, n):
+    d.polygon(points, fill=fill + (255,), outline=BLACK, width=max(3, int(n * 0.045)))
+
+
+def form_image(form, skin_id, c1, c2, n=128):
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    if form == "ship":
+        _outlined(d, [(n * 0.04, n * 0.6), (n * 0.16, n * 0.34), (n * 0.3, n * 0.62)], _darker(c1, 0.75), n)
+        _cube(d, (n * 0.3, n * 0.2, n * 0.68, n * 0.58), skin_id, c1, c2)
+        body = [(n * 0.03, n * 0.6), (n * 0.72, n * 0.56), (n * 0.98, n * 0.7), (n * 0.76, n * 0.9),
+                (n * 0.12, n * 0.9)]
+        _outlined(d, body, c1, n)
+        d.polygon([(n * 0.14, n * 0.76), (n * 0.86, n * 0.73), (n * 0.76, n * 0.83), (n * 0.16, n * 0.84)],
+                  fill=c2 + (255,), outline=BLACK)
+    elif form == "ball":
+        lw = max(3, int(n * 0.05))
+        d.ellipse([2, 2, n - 3, n - 3], fill=BLACK)
+        d.ellipse([lw, lw, n - lw - 1, n - lw - 1], fill=c1 + (255,))
+        d.pieslice([lw, lw, n - lw - 1, n - lw - 1], 0, 90, fill=c2 + (255,))
+        d.pieslice([lw, lw, n - lw - 1, n - lw - 1], 180, 270, fill=c2 + (255,))
+        d.line([n / 2, lw, n / 2, n - lw], fill=BLACK, width=lw)
+        d.line([lw, n / 2, n - lw, n / 2], fill=BLACK, width=lw)
+        k = n * 0.22
+        d.ellipse([n / 2 - k, n / 2 - k, n / 2 + k, n / 2 + k], fill=c1 + (255,), outline=BLACK, width=lw)
+        k = n * 0.08
+        d.ellipse([n / 2 - k, n / 2 - k, n / 2 + k, n / 2 + k], fill=BLACK)
+    elif form == "wave":
+        _outlined(d, [(n * 0.04, n * 0.14), (n * 0.96, n * 0.5), (n * 0.04, n * 0.86), (n * 0.26, n * 0.5)], c1, n)
+        d.polygon([(n * 0.28, n * 0.34), (n * 0.7, n * 0.5), (n * 0.28, n * 0.66), (n * 0.38, n * 0.5)],
+                  fill=c2 + (255,), outline=BLACK)
+    elif form == "ufo":
+        dome = [n * 0.24, n * 0.08, n * 0.76, n * 0.62]
+        d.pieslice(dome, 180, 360, fill=(190, 240, 255, 200), outline=BLACK, width=max(3, int(n * 0.04)))
+        _cube(d, (n * 0.37, n * 0.2, n * 0.63, n * 0.46), skin_id, c1, c2)
+        d.ellipse([n * 0.02, n * 0.4, n * 0.98, n * 0.78], fill=c1 + (255,), outline=BLACK,
+                  width=max(3, int(n * 0.045)))
+        d.rectangle([n * 0.12, n * 0.56, n * 0.88, n * 0.62], fill=_darker(c1, 0.7))
+        for i in range(5):
+            cx = n * (0.2 + i * 0.15)
+            k = n * 0.04
+            d.ellipse([cx - k, n * 0.59 - k, cx + k, n * 0.59 + k], fill=c2 + (255,), outline=BLACK)
+    else:
+        _cube(d, (0, 0, n - 1, n - 1), skin_id, c1, c2)
+    return img
+
+
+def form_texture(form, skin_id=None, c1=None, c2=None):
+    if skin_id is None or c1 is None or c2 is None:
+        cur = current()
+        skin_id = skin_id or cur[0]
+        c1 = c1 or cur[1]
+        c2 = c2 or cur[2]
+    key = ("form", form, skin_id, tuple(c1[:3]), tuple(c2[:3]))
+    return fx.textures.get(key, lambda: fx.make_texture(form_image(form, skin_id, tuple(c1[:3]), tuple(c2[:3])), key))

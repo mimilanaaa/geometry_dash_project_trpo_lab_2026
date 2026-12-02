@@ -14,6 +14,10 @@ values = {
     "theme": "neon",
     "music_volume": 80,
     "sfx_volume": 80,
+    "skin": "classic",
+    "color1": 0,
+    "color2": 1,
+    "stats": {"attempts": 0, "completed": 0},
 }
 
 

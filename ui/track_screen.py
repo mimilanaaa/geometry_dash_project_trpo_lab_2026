@@ -7,6 +7,7 @@ import arcade
 from ui import theme
 from ui import settings
 from ui import fx
+from ui import library
 from ui.widgets import Button, Menu, header, hint, chip, chip_width
 
 FORMATS = [".mp3", ".wav", ".ogg", ".flac"]
@@ -85,7 +86,9 @@ class TrackLoadView(arcade.View):
                                       color=theme.FORM_COLORS["cube"])
         self.variant_button = Button("ЕЩЁ ВАРИАНТ", w=210, h=54, action=self.next_variant)
         self.map_button = Button("КАРТА", w=170, h=54, action=self.open_map, color=theme.FORM_COLORS["ship"])
+        self.save_button = Button("СОХРАНИТЬ", w=200, h=54, action=self.save_level, color=(255, 190, 0))
         self.play_button = Button("ИГРАТЬ", w=210, h=60, style="primary", action=self.play, size=19)
+        self.saved_time = -10.0
         self.menu = Menu([self.choose_button])
 
     def place_buttons(self):
@@ -99,13 +102,24 @@ class TrackLoadView(arcade.View):
                 row.append(self.variant_button)
             if self.on_map:
                 row.append(self.map_button)
+            if self.track is None:
+                self.update_save_button()
+                row.append(self.save_button)
             row.append(self.play_button)
-        total = sum(b.w for b in row) + 20 * (len(row) - 1)
+        for b in row:
+            if not hasattr(b, "base_w"):
+                b.base_w = b.w
+        widths = {b: b.base_w for b in row}
+        total = sum(widths.values()) + 20 * (len(row) - 1)
+        k = min(1.0, (w - 60 - 20 * (len(row) - 1)) / max(1, total - 20 * (len(row) - 1)))
+        total = sum(widths.values()) * k + 20 * (len(row) - 1)
         x = w / 2 - total / 2
         for b in row:
-            b.x = x + b.w / 2
+            bw = widths[b] * k
+            b.w = bw
+            b.x = x + bw / 2
             b.y = 96
-            x += b.w + 20
+            x += bw + 20
         old = self.menu.buttons
         self.menu.buttons = row
         if row != old:
@@ -171,7 +185,8 @@ class TrackLoadView(arcade.View):
             self.set_state("error")
             return
         self.error = ""
-        self.result = {"bpm": level.bpm, "duration": level.duration, "file_name": track.title, "level": level}
+        self.result = {"bpm": level.bpm, "duration": level.duration, "file_name": track.title, "level": level,
+                       "difficulty": self.difficulty, "prepared": True}
         self.set_state("done")
 
     def set_file(self, path):
@@ -208,6 +223,8 @@ class TrackLoadView(arcade.View):
                     "duration": level.duration,
                     "file_name": os.path.basename(path),
                     "level": level,
+                    "difficulty": difficulty,
+                    "seed": seed,
                 }
             except Exception as e:
                 self.thread_error = "Не удалось построить уровень: " + str(e)
@@ -253,6 +270,25 @@ class TrackLoadView(arcade.View):
             return
         self.seed += 1
         self.start_generation()
+
+    def update_save_button(self):
+        level = self.result["level"] if self.result else None
+        saved = level is not None and library.is_saved(level, self.difficulty, self.seed)
+        self.save_button.label = "СОХРАНЕНО" if saved else "СОХРАНИТЬ"
+        self.save_button.enabled = not saved
+
+    def save_level(self):
+        """Сохраняет сгенерированный уровень в «Мои уровни», чтобы не генерировать его заново."""
+        if self.state != "done" or self.track is not None or not self.result:
+            return
+        try:
+            library.save(self.result["level"], self.path, self.difficulty, self.seed, self.result["file_name"])
+        except OSError as e:
+            self.error = "Не удалось сохранить уровень: " + str(e)
+            self.set_state("error")
+            return
+        self.saved_time = self.time
+        self.update_save_button()
 
     def open_map(self):
         if self.state == "done" and self.on_map:
@@ -357,6 +393,10 @@ class TrackLoadView(arcade.View):
             for i, (label, value, color) in enumerate(stats):
                 self.draw_stat(pl + 30 + i * (sw + 14), cy - 70, sw, label, value, color, 0.05 + i * 0.07)
             self.draw_wave(cx, pb + 46, pw - 120, 0.35)
+            if self.time - self.saved_time < 2.5:
+                a = 255 * min(1.0, 2.5 - (self.time - self.saved_time))
+                fx.label("Уровень сохранён — он в «Мои уровни» в главном меню", cx, 136, 13, color=(255, 215, 80),
+                         anchor_x="center", anchor_y="center", font=theme.FONT, stroke=2.5, alpha=a)
         elif self.state == "error":
             if t["fx"]:
                 fx.glow_circle(cx, cy + 34, 30, t["accent2"], 70, 20)
@@ -366,7 +406,7 @@ class TrackLoadView(arcade.View):
                     width=600, multiline=True, align="center")
 
         self.menu.draw(self.time)
-        hint(self, "1 2 3 — сложность   Esc — назад")
+        hint(self, "1 2 3 — сложность   S — сохранить   Esc — назад")
 
     def on_mouse_motion(self, x, y, dx, dy):
         self.mouse = (x, y)
@@ -391,6 +431,8 @@ class TrackLoadView(arcade.View):
             self.set_difficulty("normal")
         elif key == arcade.key.KEY_3:
             self.set_difficulty("hard")
+        elif key == arcade.key.S:
+            self.save_level()
         elif key == arcade.key.ESCAPE and self.on_back and not self.busy():
             self.on_back()
         elif not self.busy():

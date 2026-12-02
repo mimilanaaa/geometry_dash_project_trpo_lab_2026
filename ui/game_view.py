@@ -10,6 +10,7 @@ from ui import object_view
 from ui import shadow
 from ui import fx
 from ui.widgets import chip, chip_width
+from ui import skins
 from core import physics
 from core.game_loop import GameSession
 from music.loader import TrackPlayer
@@ -65,6 +66,7 @@ class GameView(arcade.View):
         self.flash_color = (255, 255, 255)
         self.trail = []
         self.colors = theme.level_plan(level)
+        self.start_x = self.session.player.x
         if theme.current["fx"]:
             fx.background.warm(set(self.colors[1]))
 
@@ -202,6 +204,12 @@ class GameView(arcade.View):
             if left < right:
                 object_view.draw_ceiling(left, right, ceil_y, h)
         object_view.draw_ground(w, GROUND_SCREEN_Y, p.x)
+        if t["fx"] and self.window.current_view is self:
+            # как в Geometry Dash: номер попытки висит в мире у старта и уезжает вместе с уровнем
+            ax = self.to_screen(self.start_x + 520, 0)[0]
+            if ax > -400:
+                fx.label("Попытка " + str(self.attempt), ax, GROUND_SCREEN_Y + 330, 40, anchor_x="center",
+                         anchor_y="center")
 
         if self.flash > 0:
             alpha = int(120 * self.flash / 0.35)
@@ -235,7 +243,7 @@ class GameView(arcade.View):
                 height = s.ceiling - p.y - p.height
                 if height < 200:
                     shadow.ground(sx, ceil_y - 2, 60 * (1 - height / 300))
-            color = theme.get_form_color(p.form_name)
+            color = skins.current()[1] if t["fx"] else theme.get_form_color(p.form_name)
             if t["fx"]:
                 self.trail.append((sx, sy))
                 self.trail = self.trail[-12:]

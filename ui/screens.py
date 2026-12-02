@@ -4,7 +4,9 @@ from ui import theme
 from ui import settings
 from ui import fx
 from ui import form_view
-from ui.widgets import Button, Menu, header, hint, chip, chip_width
+from ui import object_view
+from ui import art
+from ui.widgets import Button, Menu, header, hint, chip, chip_width, chunky, GREEN
 
 
 class PlayButton(Button):
@@ -14,6 +16,20 @@ class PlayButton(Button):
         if k <= 0:
             return
         beat = fx.pulse(time)
+        if t["fx"]:
+            s = self.w * (0.85 + 0.15 * fx.ease_out_back(k)) * (1 + 0.06 * self.hover - 0.06 * self.press + 0.025 * beat)
+            l = self.x - s / 2
+            b = self.y - s / 2
+            ring = s / 2 + 14 + 30 * (1 - beat)
+            fx.rounded_outline(self.x - ring, self.y - ring, ring * 2, ring * 2, ring, (255, 255, 255, int(110 * beat)), 3)
+            chunky(l, b, s, s, s / 2, GREEN, 255 * k, self.press)
+            fx.rounded_outline(l + s * 0.1, b + s * 0.1, s * 0.8, s * 0.8, s * 0.4, (0, 0, 0, 60), 4)
+            tri = [(self.x - s * 0.15, self.y - s * 0.22), (self.x - s * 0.15, self.y + s * 0.22),
+                   (self.x + s * 0.24, self.y)]
+            arcade.draw_polygon_filled([(px + 2, py - 6) for px, py in tri], (0, 0, 0, 90))
+            arcade.draw_polygon_filled(tri, (255, 225, 30))
+            arcade.draw_polygon_outline(tri, (0, 0, 0), 5)
+            return
         s = self.w * (0.9 + 0.1 * fx.ease_out_back(k)) * (1 + 0.05 * self.hover - 0.06 * self.press)
         l = self.x - s / 2
         b = self.y - s / 2
@@ -78,6 +94,7 @@ class BaseView(arcade.View):
         if key == arcade.key.T:
             theme.toggle_theme()
             settings.save()
+            self.layout()
         else:
             self.menu.on_key_press(key)
 
@@ -87,86 +104,94 @@ class BaseView(arcade.View):
 
 
 class MainMenuView(BaseView):
-    def __init__(self, on_play, on_forms, on_settings, on_exit, on_map=None, last_track=None):
+    GROUND = 118
+
+    def __init__(self, on_play, on_forms, on_settings, on_exit, on_map=None, last_track=None, on_skins=None,
+                 on_levels=None):
         super().__init__()
         self.last_track = last_track
         self.sparkles = fx.Sparkles()
         t = theme
         self.play = PlayButton("ИГРАТЬ", w=210, h=210, action=on_play, delay=0.15)
-        cards = [Button("ФОРМЫ", w=196, h=210, style="card", action=on_forms, icon="cube",
-                        sub="Пять форм", color=t.FORM_COLORS["cube"], delay=0.25)]
+        self.side = []
+        if on_skins:
+            self.side.append(Button("СКИНЫ", w=150, h=150, style="card", action=on_skins, icon="cube",
+                                    sub="Лица и цвета", color=(0, 190, 255), delay=0.25))
+        if on_levels:
+            self.side.append(Button("УРОВНИ", w=150, h=150, style="card", action=on_levels, icon="list",
+                                    sub="Сохранённые", color=(255, 160, 0), delay=0.3))
+        self.round = [
+            Button("НАСТРОЙКИ", w=64, h=64, style="round", action=on_settings, icon="gear", delay=0.4),
+            Button("ФОРМЫ", w=64, h=64, style="round", action=on_forms, icon="shapes", delay=0.45),
+        ]
         if on_map:
-            cards.append(Button("КАРТА", w=196, h=210, style="card", action=on_map, icon="ship",
-                                sub="Генерации уровня", color=t.FORM_COLORS["ship"], delay=0.32))
-        cards.append(Button("НАСТРОЙКИ", w=196, h=210, style="card", action=on_settings, icon="ball",
-                            sub="Тема · Звук", color=t.FORM_COLORS["ball"], delay=0.39))
-        self.cards = cards
-        self.exit = Button("ВЫХОД", w=120, h=40, style="ghost", action=on_exit, delay=0.5, size=12)
-        self.menu = Menu([self.play] + cards + [self.exit])
+            self.round.append(Button("КАРТА", w=64, h=64, style="round", action=on_map, icon="map", delay=0.5,
+                                     color=(0, 190, 255)))
+        self.exit = Button("ВЫХОД", w=52, h=52, style="round", action=on_exit, icon="cross", delay=0.5,
+                           color=(255, 70, 70), sub="-")
+        self.cards = self.side
+        self.menu = Menu([self.play] + self.side + self.round + [self.exit])
+        self.runner_x = -60.0
 
     def layout(self):
         w = self.window.width
         h = self.window.height
-        self.play.x = w * 0.72
-        self.play.y = h * 0.53
-        for i, c in enumerate(self.cards):
-            c.x = 64 + c.w / 2 + i * (c.w + 18)
-            c.y = h * 0.36 + (10 if i % 2 else 0)
-        self.exit.x = w - 96
-        self.exit.y = h - 52
-
-    def draw_decor(self):
         t = theme.get_theme()
-        w = self.window.width
-        h = self.window.height
-        mx = (self.mouse[0] - w / 2) / w
-        my = (self.mouse[1] - h / 2) / h
-        items = [("cube", 0.9, 0.82, 64, 0.6), ("ball", 0.95, 0.2, 90, 0.35), ("wave", 0.55, 0.9, 40, 0.9),
-                 ("ship", 0.6, 0.15, 46, 0.5)]
-        for i, (form, fxp, fyp, size, depth) in enumerate(items):
-            x = w * fxp - mx * 60 * depth
-            y = h * fyp - my * 40 * depth + math.sin(self.time * 0.9 + i) * 10
-            color = theme.get_form_color(form) if not t["fx"] else (255, 255, 255)
-            if t["fx"]:
-                fx.glow_circle(x, y, size / 2, theme.get_form_color(form), 30, 22)
-            form_view.draw_form(form, x, y, size, self.time * 25 * (1 if i % 2 else -1), color)
+        cy = h * 0.5 + 20 if t["fx"] else h * 0.53
+        self.play.x = w / 2
+        self.play.y = cy
+        for i, c in enumerate(self.side):
+            c.x = w / 2 + (-1 if i == 0 else 1) * 250
+            c.y = cy + 10
+        for i, b in enumerate(self.round):
+            b.x = w / 2 + (i - (len(self.round) - 1) / 2) * 110
+            b.y = 64
+        self.exit.x = 44
+        self.exit.y = h - 44
+        for c in self.side:
+            c.w, c.h = (150, 150) if t["fx"] else (196, 210)
+        if not t["fx"]:
+            self.play.x = w * 0.72
+            for i, c in enumerate(self.side):
+                c.x = 64 + c.w / 2 + i * (c.w + 18)
+                c.y = h * 0.36
+            for i, b in enumerate(self.round):
+                b.x = 64 + len(self.side) * (196 + 18) + 40 + i * 96
+                b.y = h * 0.36 + 40
+            self.exit.x = w - 60
+
+    def on_update(self, delta_time):
+        super().on_update(delta_time)
+        self.runner_x += delta_time * 260
+        if self.runner_x > self.window.width + 80:
+            self.runner_x = -80.0
+
+    def draw_runner(self):
+        """Кубик игрока бежит по земле и подпрыгивает, как в меню Geometry Dash."""
+        period = 0.9
+        k = (self.time % period) / period
+        jump = 4 * k * (1 - k) if (int(self.time / period) % 3) else 0
+        y = self.GROUND + 22 + jump * 90
+        angle = -90 * k if jump else 0
+        form_view.draw_form("cube", self.runner_x, y, 44, angle)
 
     def draw_track_bar(self):
         t = theme.get_theme()
         k = fx.appear(self.time, 0.55)
-        if k <= 0:
+        if k <= 0 or not self.last_track:
             return
-        l = 64
-        b = 52 - 20 * (1 - k)
-        w = len(self.cards) * 214 - 18
-        h = 64
-        fx.glass(l, b, w, h, 16)
-        if self.last_track:
-            fx.text("ПОСЛЕДНИЙ ТРЕК", l + 22, b + 40, t["text_soft"], 10, theme.FONT, bold=True)
-            fx.text(self.last_track.get("name", "")[:34], l + 22, b + 16, t["text"], 15, theme.FONT_TITLE)
-            info = str(round(self.last_track.get("bpm", 0))) + " BPM"
-            fx.text(info, l + w - 22, b + 24, t["good"], 13, theme.FONT_TITLE, anchor_x="right")
-            bars_x = l + w - 200
-        else:
-            fx.text("Выбери трек — уровень построится под его ритм", l + 22, b + 26, t["text_soft"], 13,
-                    theme.FONT, bold=True)
-            bars_x = l + w - 140
-        for i in range(14):
-            level = abs(math.sin(self.time * 3 + i * 0.7)) * (0.4 + 0.6 * fx.pulse(self.time + i * 0.02))
-            bh = 6 + 26 * level
-            if t["fx"]:
-                fx.vertical_gradient(bars_x + i * 8, b + 16, 5, bh, t["accent2"], t["accent"])
-            else:
-                arcade.draw_lrbt_rectangle_filled(bars_x + i * 8, bars_x + i * 8 + 5, b + 16, b + 16 + bh,
-                                                  t["accent"])
+        w = 300
+        l = self.window.width - w - 24
+        b = 34
+        fx.glass(l, b, w, 58, 14)
+        fx.label("ПОСЛЕДНИЙ ТРЕК", l + 16, b + 38, 9, color=(230, 230, 240), font=theme.FONT, stroke=2, alpha=255 * k)
+        fx.label(self.last_track.get("name", "")[:26], l + 16, b + 14, 13, alpha=255 * k)
+        info = str(round(self.last_track.get("bpm", 0))) + " BPM"
+        fx.label(info, l + w - 16, b + 14, 12, color=(140, 255, 90), anchor_x="right", alpha=255 * k)
 
-    def on_draw(self):
-        self.clear()
+    def draw_classic(self):
         t = theme.get_theme()
         h = self.window.height
-        fx.background.draw(self.time, self.parallax())
-        self.sparkles.draw(self.time)
-        self.draw_decor()
         k = fx.appear(self.time, 0.0, 0.6)
         x = 64 - 40 * (1 - k)
         fx.title("MUSICALLY", x, h - 130, fx.with_alpha(t["text"], 255 * k), 50, t["accent2"])
@@ -174,22 +199,59 @@ class MainMenuView(BaseView):
         fx.text("Уровни, которые строятся из твоей музыки", x + 4, h - 228, fx.with_alpha(t["text_soft"], 255 * k),
                 15, theme.FONT, bold=True)
         self.menu.draw(self.time)
-        self.draw_track_bar()
         hint(self, "T — тема: " + t["title"])
+
+    def on_draw(self):
+        self.clear()
+        t = theme.get_theme()
+        w = self.window.width
+        h = self.window.height
+        fx.background.draw(self.time, self.time * 120)
+        if not t["fx"]:
+            self.draw_classic()
+            return
+        object_view.draw_ground(w, self.GROUND, self.time * 260)
+        self.draw_runner()
+        k = fx.appear(self.time, 0.0, 0.7)
+        bob = math.sin(self.time * 1.6) * 4
+        fx.label("MUSICALLY GEOMETRY", w / 2, h - 96 + bob + 30 * (1 - k), 54, color=(190, 255, 60),
+                 fill_to=(40, 190, 30), anchor_x="center", anchor_y="center", stroke=6, alpha=255 * k)
+        fx.label("уровни, которые строятся из твоей музыки", w / 2, h - 150 + 30 * (1 - k), 14,
+                 anchor_x="center", anchor_y="center", alpha=255 * k, font=theme.FONT, stroke=2.5)
+        self.menu.draw(self.time)
+        self.draw_track_bar()
+        fx.label("T — тема: " + t["title"], 24, 18, 10, font=theme.FONT, stroke=2)
+
+
+def save_button(on_save, saved, w, delay):
+    """Кнопка «Сохранить уровень». После нажатия становится серой «Сохранено»."""
+    button = Button("СОХРАНЕНО" if saved else "СОХРАНИТЬ", w=w, h=50, color=(255, 190, 0), delay=delay)
+
+    def press():
+        if on_save():
+            button.label = "СОХРАНЕНО"
+            button.enabled = False
+
+    button.action = press
+    button.enabled = not saved
+    return button
 
 
 class PauseView(BaseView):
     keeps_level_colors = True
 
-    def __init__(self, game_view, on_resume, on_restart, on_menu):
+    def __init__(self, game_view, on_resume, on_restart, on_menu, on_save=None, saved=False):
         super().__init__()
         self.game_view = game_view
         self.on_resume = on_resume
-        self.menu = Menu([
+        buttons = [
             Button("ПРОДОЛЖИТЬ", w=300, h=58, style="primary", action=on_resume, delay=0.05, size=17),
             Button("ЗАНОВО", w=300, h=52, action=on_restart, delay=0.1),
-            Button("В МЕНЮ", w=300, h=46, style="ghost", action=on_menu, delay=0.15, size=13),
-        ])
+        ]
+        if on_save:
+            buttons.append(save_button(on_save, saved, 300, 0.12))
+        buttons.append(Button("В МЕНЮ", w=300, h=46, style="ghost", action=on_menu, delay=0.15, size=13))
+        self.menu = Menu(buttons)
 
     def layout(self):
         cx = self.window.width / 2
@@ -207,9 +269,10 @@ class PauseView(BaseView):
         fx.overlay(int(170 * k))
         cx = self.window.width / 2
         cy = self.window.height / 2
+        extra = 70 * (len(self.menu.buttons) - 3)
         pw = 380 * (0.9 + 0.1 * fx.ease_out_back(k))
-        ph = 360 * (0.9 + 0.1 * fx.ease_out_back(k))
-        fx.glass(cx - pw / 2, cy - ph / 2 - 30, pw, ph, 24)
+        ph = (360 + extra) * (0.9 + 0.1 * fx.ease_out_back(k))
+        fx.glass(cx - pw / 2, cy - ph / 2 - 30 - extra / 2, pw, ph, 24)
         fx.title("ПАУЗА", cx, cy + 92, t["text"], 34, t["accent"], anchor_x="center")
         if self.game_view:
             percent = int(self.game_view.percent())
@@ -227,24 +290,24 @@ class PauseView(BaseView):
 class CompleteView(BaseView):
     keeps_level_colors = True
 
-    def __init__(self, level_name, attempts, on_retry, on_menu):
+    def __init__(self, level_name, attempts, on_retry, on_menu, on_save=None, saved=False):
         super().__init__()
         self.level_name = level_name
         self.attempts = attempts
         self.bursts = []
         self.next_burst = 0.0
-        self.menu = Menu([
-            Button("СЫГРАТЬ ЕЩЁ", w=280, h=58, style="primary", action=on_retry, delay=0.5, size=17),
-            Button("В МЕНЮ", w=280, h=46, style="ghost", action=on_menu, delay=0.58, size=13),
-        ])
+        buttons = [Button("СЫГРАТЬ ЕЩЁ", w=280, h=58, style="primary", action=on_retry, delay=0.5, size=17)]
+        if on_save:
+            buttons.append(save_button(on_save, saved, 280, 0.54))
+        buttons.append(Button("В МЕНЮ", w=280, h=46, style="ghost", action=on_menu, delay=0.58, size=13))
+        self.menu = Menu(buttons)
 
     def layout(self):
         cx = self.window.width / 2
         cy = self.window.height / 2
-        self.menu.buttons[0].x = cx
-        self.menu.buttons[0].y = cy - 120
-        self.menu.buttons[1].x = cx
-        self.menu.buttons[1].y = cy - 186
+        for i, b in enumerate(self.menu.buttons):
+            b.x = cx
+            b.y = cy - 120 - i * 62
 
     def on_update(self, delta_time):
         super().on_update(delta_time)

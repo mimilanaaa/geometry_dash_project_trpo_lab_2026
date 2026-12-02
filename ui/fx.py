@@ -1,10 +1,11 @@
+import os
 import math
 import random
 from collections import OrderedDict
 
 import arcade
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from ui import theme
 
@@ -40,7 +41,12 @@ def additive(on=True):
 
 
 def make_texture(img, key):
-    return arcade.Texture(img.convert("RGBA"), hash=str(key))
+    # Контур столкновений нашим картинкам не нужен, а по умолчанию arcade считает его
+    # попиксельно — это заметно тормозило создание каждой надписи и кнопки.
+    img = img.convert("RGBA")
+    w, h = img.size
+    return arcade.Texture(img, hash=str(key), hit_box_points=((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2),
+                                                               (-w / 2, h / 2)))
 
 
 def ease_out_cubic(k):
@@ -91,12 +97,51 @@ def rounded_points(l, b, w, h, r, seg=6):
     return pts
 
 
+def shape_texture(w, h, r, width=0):
+    """Белый скруглённый прямоугольник (или рамка толщиной width) — красится при выводе.
+
+    Раньше такие фигуры каждый кадр собирались из многоугольника, и это съедало
+    больше половины времени кадра. Теперь фигура рисуется один раз и кэшируется.
+    """
+    qw = max(4, int(round(w / 4)) * 4)
+    qh = max(4, int(round(h / 4)) * 4)
+    qr = int(round(min(r, qw / 2, qh / 2)))
+    qwidth = round(width * 2) / 2
+    key = ("shape", qw, qh, qr, qwidth)
+
+    def make():
+        s = 2
+        img = Image.new("L", (qw * s, qh * s), 0)
+        d = ImageDraw.Draw(img)
+        box = [0, 0, qw * s - 1, qh * s - 1]
+        if qwidth:
+            d.rounded_rectangle(box, qr * s, outline=255, width=max(1, int(qwidth * s)))
+        else:
+            d.rounded_rectangle(box, qr * s, fill=255)
+        white = Image.new("L", img.size, 255)
+        return make_texture(Image.merge("RGBA", (white, white, white, img)), key)
+
+    return textures.get(key, make)
+
+
+def _color(color):
+    if isinstance(color, arcade.types.Color):
+        return color
+    if len(color) == 4:
+        return arcade.types.Color(*color)
+    return arcade.types.Color(color[0], color[1], color[2], 255)
+
+
 def rounded(l, b, w, h, r, color):
-    arcade.draw_polygon_filled(rounded_points(l, b, w, h, r), color)
+    if w <= 0 or h <= 0:
+        return
+    arcade.draw_texture_rect(shape_texture(w, h, r), arcade.LBWH(l, b, w, h), color=_color(color))
 
 
 def rounded_outline(l, b, w, h, r, color, width=2):
-    arcade.draw_polygon_outline(rounded_points(l, b, w, h, r), color, width)
+    if w <= 0 or h <= 0:
+        return
+    arcade.draw_texture_rect(shape_texture(w, h, r, width), arcade.LBWH(l, b, w, h), color=_color(color))
 
 
 def blur_shape(kind, w, h, r, spread):
@@ -191,18 +236,106 @@ def rounded_gradient(l, b, w, h, r, c1, c2, vertical=False, alpha=255):
     arcade.draw_texture_rect(textures.get(key, make), arcade.LBWH(l, b, w, h), color=with_alpha((255, 255, 255), alpha))
 
 
+labels = Cache(700)
+
+
+def font_file(font):
+    name = "RussoOne-Regular.ttf" if font in (None, theme.FONT_TITLE, "Russo One") else "Montserrat-Bold.ttf"
+    return os.path.join(theme.FONT_FOLDER, name)
+
+
+def label_texture(value, size, color, outline, stroke, font, fill_to=None):
+    """Картинка надписи: заливка (или градиент сверху вниз) и толстая обводка."""
+    size = round(size * 2) / 2
+    key = ("label", value, size, tuple(color[:3]), tuple(outline[:3]) if outline else None, stroke, font,
+           tuple(fill_to[:3]) if fill_to else None)
+
+    def make():
+        s = 2
+        try:
+            pil_font = ImageFont.truetype(font_file(font), max(4, int(size * 1.333 * s)))
+        except OSError:
+            pil_font = ImageFont.load_default()
+        sw = int(round(stroke * s)) if outline else 0
+        ascent, descent = pil_font.getmetrics()
+        dummy = ImageDraw.Draw(Image.new("L", (1, 1)))
+        width = int(dummy.textlength(value, font=pil_font)) + sw * 2 + 4
+        height = ascent + descent + sw * 2
+        img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        if outline:
+            d.text((sw + 2, sw), value, font=pil_font, fill=tuple(outline[:3]) + (255,), stroke_width=sw,
+                   stroke_fill=tuple(outline[:3]) + (255,))
+            d.text((sw + 2, sw + max(1, sw // 2)), value, font=pil_font, fill=tuple(outline[:3]) + (255,),
+                   stroke_width=sw, stroke_fill=tuple(outline[:3]) + (255,))
+        mask = Image.new("L", (width, height), 0)
+        ImageDraw.Draw(mask).text((sw + 2, sw), value, font=pil_font, fill=255)
+        if fill_to:
+            k = np.linspace(0, 1, height)[:, None]
+            arr = np.zeros((height, width, 4), dtype="uint8")
+            for i in range(3):
+                arr[:, :, i] = (color[i] * (1 - k) + fill_to[i] * k).astype("uint8")
+            arr[:, :, 3] = 255
+            fill = Image.fromarray(arr)
+        else:
+            fill = Image.new("RGBA", (width, height), tuple(color[:3]) + (255,))
+        img.paste(fill, (0, 0), mask)
+        return make_texture(img, key), width / s, height / s, (descent + sw) / s
+
+    return labels.get(key, make)
+
+
+def label(value, x, y, size, color=(255, 255, 255), outline=(0, 0, 0), anchor_x="left", anchor_y="baseline",
+          alpha=255, stroke=None, font=None, fill_to=None, scale=1.0):
+    """Надпись в стиле Geometry Dash: белая с чёрной обводкой. Возвращает ширину."""
+    if not value:
+        return 0
+    value = plain(value)
+    if stroke is None:
+        stroke = max(1.5, size * 0.11)
+    if len(color) == 4:
+        alpha = alpha * color[3] / 255
+    tex, w, h, base = label_texture(value, size, color, outline, round(stroke * 2) / 2, font, fill_to)
+    w *= scale
+    h *= scale
+    base *= scale
+    l = x - (w / 2 if anchor_x == "center" else w if anchor_x == "right" else 0)
+    if anchor_y == "center":
+        b = y - h / 2
+    elif anchor_y == "top":
+        b = y - h
+    elif anchor_y == "bottom":
+        b = y
+    else:
+        b = y - base
+    arcade.draw_texture_rect(tex, arcade.LBWH(l, b, w, h), alpha=int(max(0, min(255, alpha))))
+    return w
+
+
+ARROWS = {"← →": "стрелки", "↑ ↓": "стрелки", "←": "<", "→": ">", "↑": "вверх", "↓": "вниз"}
+
+
+def plain(value):
+    """В шрифтах игры нет стрелок — заменяем их словами, чтобы не было пустых квадратиков."""
+    for a, b in ARROWS.items():
+        value = value.replace(a, b)
+    return value
+
+
+def label_width(value, size, stroke=None, font=None):
+    value = plain(value)
+    if stroke is None:
+        stroke = max(1.5, size * 0.11)
+    return label_texture(value, size, (255, 255, 255), (0, 0, 0), round(stroke * 2) / 2, font)[1]
+
+
 def title(value, x, y, color, size, glow_color=None, anchor_x="left", anchor_y="baseline", spread=3):
     t = theme.get_theme()
-    if t["fx"] and glow_color is not None:
-        additive(True)
-        g = with_alpha(glow_color, 46)
-        for dx, dy in ((-spread, 0), (spread, 0), (0, -spread), (0, spread),
-                       (-spread, -spread), (spread, spread), (-spread, spread), (spread, -spread)):
-            text(value, x + dx, y + dy, g, size, theme.FONT_TITLE, anchor_x=anchor_x, anchor_y=anchor_y)
-        additive(False)
-    elif not t["fx"]:
-        text(value, x + 3, y - 3, with_alpha(theme.darker(t["text"], 0.3), 60), size, theme.FONT_TITLE,
-             anchor_x=anchor_x, anchor_y=anchor_y)
+    if t["fx"]:
+        label(value, x, y, size, color, (0, 0, 0), anchor_x=anchor_x, anchor_y=anchor_y)
+        return
+    text(value, x + 3, y - 3, with_alpha(theme.darker(t["text"], 0.3), 60), size, theme.FONT_TITLE,
+         anchor_x=anchor_x, anchor_y=anchor_y)
     text(value, x, y, color, size, theme.FONT_TITLE, anchor_x=anchor_x, anchor_y=anchor_y)
 
 
@@ -246,81 +379,45 @@ def vertical_gradient(l, b, w, h, top, bottom, alpha=255):
     arcade.draw_texture_rect(vertical_texture(top, bottom), arcade.LBWH(l, b, w, h), alpha=int(alpha))
 
 
+def shade(l, b, w, h, color, alpha=255):
+    """Вертикальный градиент одного цвета (снизу светлее). Не создаёт новых картинок при смене цвета."""
+    if w <= 0 or h <= 0:
+        return
+    from ui import art
+    arcade.draw_texture_rect(art.vertical_shade(), arcade.LBWH(l, b, w, h),
+                             color=arcade.types.Color(int(color[0]), int(color[1]), int(color[2]), int(alpha)))
+
+
 def progress_bar(l, b, w, h, value, c1, c2):
     t = theme.get_theme()
     r = h / 2
-    rounded(l, b, w, h, r, t["bar_back"] if len(t["bar_back"]) == 4 else t["bar_back"] + (255,))
-    fill = w * max(0.0, min(1.0, value))
-    if fill <= 0:
-        return
+    value = max(0.0, min(1.0, value))
+    fill = w * value
     if t["fx"]:
-        end_color = theme.mix(c1, c2, value)
-        gradient_rect(l + r, b, max(0, fill - 2 * r), h, c1, end_color)
-        arcade.draw_circle_filled(l + r, b + r, r, c1)
-        arcade.draw_circle_filled(l + max(r, fill - r), b + r, r, end_color)
-        glow(l, b, fill, h, r, end_color, 50, 12)
-    else:
+        rounded(l - 3, b - 3, w + 6, h + 6, r + 3, (0, 0, 0, 160))
+        rounded(l, b, w, h, r, (255, 255, 255, 30))
+        if fill > 0:
+            fw = max(h, fill)
+            rounded(l, b, fw, h, r, c1)
+            rounded(l + 3, b + h * 0.5, max(0, fw - 6), h * 0.35, h * 0.18, (255, 255, 255, 70))
+        return
+    rounded(l, b, w, h, r, t["bar_back"] if len(t["bar_back"]) == 4 else t["bar_back"] + (255,))
+    if fill > 0:
         rounded(l, b, max(fill, h), h, r, c1)
 
 
 class Background:
-    def __init__(self):
-        self.images = {}
-        rnd = random.Random(7)
-        self.squares = []
-        for i in range(34):
-            layer = i % 3
-            self.squares.append({
-                "x": rnd.uniform(0, 1500),
-                "y": rnd.uniform(-50, 760),
-                "s": rnd.choice([40, 60, 90, 120, 160]) * (0.6 + 0.3 * layer),
-                "layer": layer,
-                "a": rnd.randint(12, 30),
-                "phase": rnd.uniform(0, math.tau),
-            })
+    """Фон основной темы: цвет сцены с мягким градиентом и узор из крупных плит.
 
-    def build(self, t, w, h):
-        key = (t["name"], t.get("palette", ""), w, h)
-        if key in self.images:
-            return self.images[key]
-        top = t["bg_top"]
-        bottom = t["bg_bottom"]
-        k = np.linspace(1, 0, h)[:, None]
-        arr = np.zeros((h, w, 3), dtype="float32")
-        for i in range(3):
-            arr[:, :, i] = top[i] * (1 - k) + bottom[i] * k
-        if t["blobs"]:
-            # пятна света считаем в четверть размера — так в 10 раз быстрее, а после размытия не видно разницы
-            sw, sh = max(1, w // 4), max(1, h // 4)
-            glow_img = Image.new("RGB", (sw, sh), (0, 0, 0))
-            g = ImageDraw.Draw(glow_img)
-            spots = [(0.64, -0.28, 0.53, 0.86), (-0.23, 0.53, 0.62, 0.86), (0.31, 0.35, 0.39, 0.55)]
-            for (sx, sy, sw2, sh2), c in zip(spots, t["blobs"]):
-                g.ellipse([sw * sx, sh * sy, sw * (sx + sw2), sh * (sy + sh2)], fill=tuple(c))
-            glow_img = glow_img.filter(ImageFilter.GaussianBlur(min(sw, sh) / 6)).resize((w, h), Image.BILINEAR)
-            arr += np.asarray(glow_img, dtype="float32")
-            arr += self.noise(w, h)
-        img = Image.fromarray(np.clip(arr, 0, 255).astype("uint8"))
-        small = img.resize((max(1, w // 2), max(1, h // 2)), Image.BILINEAR)
-        blurred = small.filter(ImageFilter.GaussianBlur(11)).resize((w, h), Image.BILINEAR)
-        result = (make_texture(img, ("bg",) + key), blurred)
-        self.images[key] = result
-        return result
-
-    def noise(self, w, h):
-        key = ("noise", w, h)
-        if key not in self.images:
-            rnd = np.random.default_rng(3)
-            self.images[key] = rnd.normal(0, 2.2, (h, w)).astype("float32")[:, :, None]
-        return self.images[key]
+    Цвет меняется каждый кадр (радуга в меню, палитры на уровне), но картинки
+    при этом не пересоздаются: серые заготовки просто окрашиваются при выводе.
+    """
 
     def warm(self, names):
-        """Заранее строит фоны палитр уровня, чтобы смена цвета в игре не подтормаживала."""
-        win = window()
-        for name in names:
-            self.build(theme.palette_theme(name), win.width, win.height)
+        """Оставлено для совместимости: фон больше не нужно строить заранее."""
 
     def draw(self, time=0.0, offset=0.0, dim=0):
+        from ui import art
         t = theme.get_theme()
         win = window()
         w = win.width
@@ -328,49 +425,24 @@ class Background:
         if not t["fx"]:
             win.clear(color=t["background"])
             return
-        old, k = theme.fading()
-        if old is not None:
-            arcade.draw_texture_rect(self.build(old, w, h)[0], arcade.LBWH(0, 0, w, h))
-        tex, _ = self.build(t, w, h)
-        arcade.draw_texture_rect(tex, arcade.LBWH(0, 0, w, h), alpha=int(255 * k))
-        speeds = (0.08, 0.18, 0.34)
-        span = w + 400
-        for sq in self.squares:
-            x = (sq["x"] - offset * speeds[sq["layer"]] - time * 6 * (sq["layer"] + 1)) % span - 200
-            y = sq["y"] + math.sin(time * 0.6 + sq["phase"]) * 8 * (sq["layer"] + 1)
-            s = sq["s"]
-            arcade.draw_lrbt_rectangle_outline(x, x + s, y, y + s, (255, 255, 255, sq["a"]), 2)
+        color = theme.scene_color()
+        shade(0, 0, w, h, color)
+        tiles = art.sky_tiles()
+        tw = tiles.width / 2
+        th = tiles.height / 2
+        x = -((offset * 0.22 + time * 10) % tw)
+        while x < w:
+            arcade.draw_texture_rect(tiles, arcade.LBWH(x, h - th + 60, tw, th))
+            x += tw
         if dim:
-            arcade.draw_lrbt_rectangle_filled(0, w, 0, h, theme.darker(t["bg_top"], 0.5) + (dim,))
-
-    def blurred(self, t=None):
-        win = window()
-        return self.build(t or theme.get_theme(), win.width, win.height)[1]
+            arcade.draw_lrbt_rectangle_filled(0, w, 0, h, (0, 0, 0, int(dim * 0.6)))
 
 
 background = Background()
 
 
-def glass_texture(l, b, w, h, r, t=None):
-    t = t or theme.get_theme()
-    win = window()
-    ql = int(l) // 3 * 3
-    qb = int(b) // 3 * 3
-    key = ("glass", t["name"], t.get("palette", ""), win.width, win.height, ql, qb, int(w), int(h), int(r))
-
-    def make():
-        src = background.blurred(t)
-        top = win.height - qb - int(h)
-        crop = src.crop((ql, top, ql + int(w), top + int(h))).convert("RGBA")
-        mask = Image.new("L", crop.size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle([0, 0, crop.size[0] - 1, crop.size[1] - 1], int(r), fill=255)
-        crop.putalpha(mask)
-        return make_texture(crop, key)
-
-    return textures.get(key, make)
-
-
 def glass(l, b, w, h, r=18, border=None, fill_alpha=None, shadow=True):
+    """Панель. В основной теме — тёмная полупрозрачная плашка, как карточка уровня в Geometry Dash."""
     t = theme.get_theme()
     if w <= 2 or h <= 2:
         return
@@ -381,22 +453,15 @@ def glass(l, b, w, h, r=18, border=None, fill_alpha=None, shadow=True):
         arcade.draw_lrbt_rectangle_filled(l, l + w, b, b + h, t["panel"])
         arcade.draw_lrbt_rectangle_outline(l, l + w, b, b + h, border or t["line"], 2)
         return
-    if shadow:
-        soft_shadow(l, b, w, h, r, 90, 14, -10)
-    old, k = theme.fading()
-    if old is not None:
-        arcade.draw_texture_rect(glass_texture(l, b, w, h, r, old), arcade.LBWH(l, b, w, h))
-    arcade.draw_texture_rect(glass_texture(l, b, w, h, r), arcade.LBWH(l, b, w, h), alpha=int(255 * k))
-    glass_fill = t["glass"] if fill_alpha is None else with_alpha(t["glass"], fill_alpha)
-    rounded(l, b, w, h, r, glass_fill)
-    rounded_outline(l, b, w, h, r, border or t["glass_line"], 1.5)
-    arcade.draw_line(l + r, b + h - 1.5, l + w - r, b + h - 1.5, (255, 255, 255, 110), 1.5)
+    rounded(l, b, w, h, r, (0, 0, 0, 95 if fill_alpha is None else min(255, fill_alpha + 70)))
+    if border is not None and len(border) == 4 and border[3] > 0:
+        rounded_outline(l, b, w, h, r, border, 2.5)
 
 
 def overlay(alpha=170):
     t = theme.get_theme()
     win = window()
-    color = theme.darker(t["bg_top"], 0.5) + (alpha,) if t["fx"] else with_alpha(t["background"], min(235, alpha + 40))
+    color = (0, 0, 0, min(220, int(alpha * 0.95))) if t["fx"] else with_alpha(t["background"], min(235, alpha + 40))
     arcade.draw_lrbt_rectangle_filled(0, win.width, 0, win.height, color)
 
 

@@ -2,6 +2,7 @@ import sys
 import math
 import bisect
 import arcade
+from PIL import Image, ImageDraw, ImageFilter
 from ui import theme
 from ui import settings
 from ui import fx
@@ -69,6 +70,28 @@ class Item:
         self.target = target
         self.ptype = ptype
         self.speed = speed
+
+
+def marker_texture(hollow):
+    """Белый кружок кластера со свечением; при выводе красится в цвет типа объекта."""
+    key = ("marker", hollow)
+
+    def make():
+        n = 96
+        img = Image.new("RGBA", (n, n), (255, 255, 255, 0))
+        glow = Image.new("L", (n, n), 0)
+        ImageDraw.Draw(glow).ellipse([n * 0.16, n * 0.16, n * 0.84, n * 0.84], fill=150)
+        glow = glow.filter(ImageFilter.GaussianBlur(n * 0.06))
+        img.putalpha(glow)
+        d = ImageDraw.Draw(img, "RGBA")
+        box = [n * 0.19, n * 0.19, n * 0.81, n * 0.81]
+        d.ellipse(box, fill=(70, 70, 70, 235), outline=(255, 255, 255, 255), width=max(3, int(n * 0.05)))
+        if not hollow:
+            k = n * 0.11
+            d.ellipse([n / 2 - k, n / 2 - k, n / 2 + k, n / 2 + k], fill=(255, 255, 255, 255))
+        return fx.make_texture(img, key)
+
+    return fx.textures.get(key, make)
 
 
 class LevelViewerView(arcade.View):
@@ -257,6 +280,8 @@ class LevelViewerView(arcade.View):
         first = max(0, int(left / self.speed / beat / step) * step)
         n = first
         top = h - TOP_SPACE - 4
+        strong_lines = []
+        weak_lines = []
         while True:
             time = n * beat
             x = time * self.speed
@@ -264,11 +289,15 @@ class LevelViewerView(arcade.View):
                 break
             sx = self.to_screen(x)
             strong = (n // step) % 4 == 0
-            color = fx.with_alpha(t["text"], 40 if strong else 16)
-            arcade.draw_line(sx, GROUND, sx, top, color, 1)
+            (strong_lines if strong else weak_lines).extend([(sx, GROUND), (sx, top)])
             if (n // step) % label_every == 0:
                 fx.text(format_time(time)[:-3], sx + 4, GROUND - 22, t["text_soft"], 10, theme.FONT, bold=True)
             n += step
+        # все линии сетки одной командой вместо отдельной команды на каждую
+        if strong_lines:
+            arcade.draw_lines(strong_lines, fx.with_alpha(t["text"], 40), 1)
+        if weak_lines:
+            arcade.draw_lines(weak_lines, fx.with_alpha(t["text"], 16), 1)
 
     def item_scale(self, index):
         if index not in self.seen:
@@ -340,15 +369,18 @@ class LevelViewerView(arcade.View):
             x = c["x"]
             y = self.cluster_y(c)
             if t["fx"]:
-                fx.glow_circle(x, y, r, color, int(70 * alpha), 14)
-            arcade.draw_circle_filled(x, y, r, fx.with_alpha(theme.darker(color, 0.35) if t["fx"] else t["panel"],
-                                                            230 * alpha))
-            arcade.draw_circle_outline(x, y, r, fx.with_alpha(color, 255 * alpha), 2.5)
+                d = r * 2 * 1.6
+                tex = marker_texture(n > 1 and r > 11)
+                arcade.draw_texture_rect(tex, arcade.LBWH(x - d / 2, y - d / 2, d, d),
+                                         color=fx.with_alpha(color, 255 * alpha))
+            else:
+                arcade.draw_circle_filled(x, y, r, fx.with_alpha(t["panel"], 230 * alpha))
+                arcade.draw_circle_outline(x, y, r, fx.with_alpha(color, 255 * alpha), 2.5)
+                if not (n > 1 and r > 11):
+                    arcade.draw_circle_filled(x, y, max(2, r * 0.35), fx.with_alpha(color, 255 * alpha))
             if n > 1 and r > 11:
                 fx.text(str(n), x, y, fx.with_alpha(t["text"], 255 * alpha), 10 if n < 100 else 9, theme.FONT_TITLE,
                         anchor_x="center", anchor_y="center")
-            else:
-                arcade.draw_circle_filled(x, y, max(2, r * 0.35), fx.with_alpha(color, 255 * alpha))
 
     def hovered(self):
         mx, my = self.mouse
@@ -422,6 +454,27 @@ class LevelViewerView(arcade.View):
         arcade.draw_line(sx, GROUND - 10, sx, top, t["good"], 2)
         arcade.draw_polygon_filled([(sx - 7, top + 2), (sx + 7, top + 2), (sx, top - 8)], t["good"])
 
+    def density_texture(self, w, h, t):
+        """Столбики плотности мини-карты одной картинкой: они не меняются, пока открыт уровень."""
+        key = ("density", id(self), int(w), int(h), t["name"])
+
+        def make():
+            s = 2
+            img = Image.new("RGBA", (int(w) * s, int(h) * s), (0, 0, 0, 0))
+            d = ImageDraw.Draw(img, "RGBA")
+            n = len(self.density)
+            bw = w / max(1, n)
+            for i, v in enumerate(self.density):
+                if v <= 0:
+                    continue
+                bh = 4 + (h - 10) * v
+                color = theme.mix(t["accent"], t["accent2"], v) if t["fx"] else t["text_soft"]
+                x = i * bw
+                d.rectangle([x * s, (h - bh) * s, (x + max(1, bw - 1)) * s, h * s], fill=tuple(color[:3]) + (200,))
+            return fx.make_texture(img, key)
+
+        return fx.textures.get(key, make)
+
     def minimap_rect(self):
         w = self.window.width
         return 40, 20, w - 80, MINIMAP_H
@@ -436,13 +489,7 @@ class LevelViewerView(arcade.View):
             sl = l + 12 + (w - 24) * start / self.length
             sr = l + 12 + (w - 24) * end / self.length
             arcade.draw_lrbt_rectangle_filled(sl, sr, b + 6, b + 9, fx.with_alpha(mode_color(mode), 220))
-        for i, v in enumerate(self.density):
-            if v <= 0:
-                continue
-            x = l + 12 + i * bw
-            bh = 4 + (h - 22) * v
-            color = theme.mix(t["accent"], t["accent2"], v) if t["fx"] else t["text_soft"]
-            arcade.draw_lrbt_rectangle_filled(x, x + max(1, bw - 1), b + 12, b + 12 + bh, fx.with_alpha(color, 200))
+        arcade.draw_texture_rect(self.density_texture(w - 24, h - 12, t), arcade.LBWH(l + 12, b + 12, w - 24, h - 12))
         vl, vr = self.to_world(LEFT_PAD), self.to_world(self.window.width)
         a = l + 12 + (w - 24) * max(0, vl) / self.length
         z = l + 12 + (w - 24) * min(self.length, vr) / self.length
