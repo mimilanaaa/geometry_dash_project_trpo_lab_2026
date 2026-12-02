@@ -11,7 +11,7 @@ from ui import settings
 from ui.hud import Hud
 from ui.menu import FormSelectView
 from ui.track_screen import TrackLoadView
-from ui.screens import MainMenuView, PauseView, DeathView, CompleteView, SettingsView
+from ui.screens import MainMenuView, PauseView, CompleteView, SettingsView
 from ui.help import HelpView
 from ui.how_to_play import HowToPlayView
 from ui.level_viewer import LevelViewerView, make_demo_level

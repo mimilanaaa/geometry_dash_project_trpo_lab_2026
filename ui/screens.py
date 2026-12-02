@@ -224,49 +224,6 @@ class PauseView(BaseView):
             super().on_key_press(key, modifiers)
 
 
-class DeathView(BaseView):
-    keeps_level_colors = True
-
-    def __init__(self, attempt, percent, best, on_retry, on_menu, game_view=None):
-        super().__init__()
-        self.attempt = attempt
-        self.percent = int(percent)
-        self.best = int(best)
-        self.game_view = game_view
-        self.record = self.percent >= self.best and self.percent > 0
-        self.menu = Menu([
-            Button("ЕЩЁ РАЗ", w=260, h=58, style="primary", action=on_retry, delay=0.25, size=18),
-            Button("В МЕНЮ", w=260, h=46, style="ghost", action=on_menu, delay=0.32, size=13),
-        ])
-
-    def layout(self):
-        cx = self.window.width / 2
-        cy = self.window.height / 2
-        self.menu.buttons[0].x = cx
-        self.menu.buttons[0].y = cy - 90
-        self.menu.buttons[1].x = cx
-        self.menu.buttons[1].y = cy - 156
-
-    def on_draw(self):
-        self.clear()
-        if self.game_view:
-            self.game_view.on_draw()
-        t = theme.get_theme()
-        fx.overlay(int(180 * fx.appear(self.time, 0, 0.3)))
-        cx = self.window.width / 2
-        cy = self.window.height / 2
-        shown = int(self.percent * fx.ease_out_cubic(self.time / 0.7))
-        fx.title(str(shown) + "%", cx, cy + 70, t["text"], 96, t["accent2"], anchor_x="center", spread=4)
-        fx.text("ПОПЫТКА " + str(self.attempt), cx, cy + 30, t["text_soft"], 15, theme.FONT_TITLE,
-                anchor_x="center")
-        if self.record and self.time > 0.6:
-            chip(cx - chip_width("НОВЫЙ РЕКОРД") / 2, cy - 2, "НОВЫЙ РЕКОРД", t["good"], True)
-        else:
-            fx.text("ЛУЧШЕЕ  " + str(self.best) + "%", cx, cy - 6, t["good"], 13, theme.FONT, bold=True,
-                    anchor_x="center")
-        self.menu.draw(self.time)
-
-
 class CompleteView(BaseView):
     keeps_level_colors = True
 
