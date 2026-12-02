@@ -324,23 +324,37 @@ class CompleteView(BaseView):
 
 
 class SettingsView(BaseView):
-    def __init__(self, on_back):
+    def __init__(self, on_back, on_help=None):
         super().__init__()
         self.on_back = on_back
+        self.on_help = on_help
         self.rows = ["theme", "music_volume", "sfx_volume"]
         self.names = {"theme": "Тема", "music_volume": "Музыка", "sfx_volume": "Эффекты"}
         self.index = 0
         self.drag = None
         self.back = Button("ГОТОВО", w=200, h=52, style="primary", action=self.close, delay=0.3)
-        self.menu = Menu([self.back])
+        buttons = []
+        if on_help:
+            buttons.append(Button("ПОМОЩЬ", w=200, h=52, action=lambda: self.leave(on_help), delay=0.22))
+        self.menu = Menu(buttons + [self.back])
 
     def close(self):
         settings.save()
         self.on_back()
 
+    def leave(self, action):
+        # уходим на другой экран: сохраняем то, что уже поменяли
+        settings.save()
+        action()
+
     def layout(self):
-        self.back.x = self.window.width / 2
-        self.back.y = self.window.height / 2 - 190
+        buttons = self.menu.buttons
+        total = sum(b.w for b in buttons) + 20 * (len(buttons) - 1)
+        x = self.window.width / 2 - total / 2
+        for b in buttons:
+            b.x = x + b.w / 2
+            b.y = self.window.height / 2 - 190
+            x += b.w + 20
 
     def row_y(self, i):
         return self.window.height / 2 + 90 - i * 90
@@ -412,8 +426,7 @@ class SettingsView(BaseView):
             self.close()
 
     def on_mouse_press(self, x, y, button, modifiers):
-        if self.back.contains(x, y):
-            self.back.click()
+        if self.menu.on_mouse_press(x, y):
             return
         for i, row in enumerate(self.rows):
             if abs(y - self.row_y(i)) < 30:

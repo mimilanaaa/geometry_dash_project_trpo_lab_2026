@@ -12,6 +12,7 @@ from ui.hud import Hud
 from ui.menu import FormSelectView
 from ui.track_screen import TrackLoadView
 from ui.screens import MainMenuView, PauseView, DeathView, CompleteView, SettingsView
+from ui.help import HelpView
 from ui.level_viewer import LevelViewerView, make_demo_level
 from ui.game_view import GameView
 
@@ -50,7 +51,10 @@ class App:
         self.window.show_view(LevelViewerView(level, self.show_menu))
 
     def show_settings(self):
-        self.window.show_view(SettingsView(self.show_menu))
+        self.window.show_view(SettingsView(self.show_menu, on_help=self.show_help))
+
+    def show_help(self):
+        self.window.show_view(HelpView(self.show_settings))
 
     def show_forms_only(self):
         def chosen(form):
