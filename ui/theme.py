@@ -7,29 +7,30 @@ import arcade
 
 NEON = {
     "name": "neon",
-    "title": "NEON",
+    "title": "ARCADE",
     "fx": True,
-    "background": (24, 10, 66),
-    "bg_top": (22, 8, 60),
-    "bg_bottom": (88, 20, 146),
-    "blobs": [(120, 30, 170), (20, 60, 175), (80, 20, 130)],
-    "panel": (34, 18, 84),
-    "glass": (255, 255, 255, 24),
-    "glass_line": (255, 255, 255, 70),
+    "scene": (40, 70, 210),
+    "background": (40, 70, 210),
+    "bg_top": (30, 50, 160),
+    "bg_bottom": (40, 70, 210),
+    "blobs": [],
+    "panel": (20, 20, 40),
+    "glass": (0, 0, 0, 90),
+    "glass_line": (0, 0, 0, 0),
     "text": (255, 255, 255),
-    "text_soft": (200, 190, 245),
-    "accent": (0, 229, 255),
-    "accent2": (255, 60, 200),
-    "good": (140, 255, 90),
+    "text_soft": (235, 235, 245),
+    "accent": (120, 240, 40),
+    "accent2": (0, 220, 255),
+    "good": (110, 255, 70),
     "line": (255, 255, 255),
-    "bar_back": (255, 255, 255, 30),
-    "locked": (120, 100, 170),
-    "ground_top": (70, 16, 130),
-    "ground_bottom": (26, 10, 80),
-    "object_fill": (12, 6, 34),
-    "object_inner": (60, 30, 120),
+    "bar_back": (0, 0, 0, 110),
+    "locked": (150, 150, 165),
+    "ground_top": (14, 22, 70),
+    "ground_bottom": (6, 10, 40),
+    "object_fill": (0, 0, 0),
+    "object_inner": (40, 40, 60),
     "object_line": (255, 255, 255),
-    "block_line": (0, 229, 255),
+    "block_line": (255, 255, 255),
 }
 
 SWISS = {
@@ -172,49 +173,27 @@ def mix(a, b, k):
     return tuple(int(a[i] * (1 - k) + b[i] * k) for i in range(3))
 
 
-# --- палитры уровней (как в Geometry Dash: у каждого уровня свои цвета) ---
-# Работают только в неоновой теме. У уровня есть основной цвет, а участки
-# корабля и перевёрнутой гравитации подсвечиваются следующими палитрами.
+# --- цвета сцены ---
+# В основной теме фон меню медленно переливается по радуге (как в Geometry Dash),
+# а у каждого уровня свой насыщенный цвет; участки корабля и перевёрнутой
+# гравитации подсвечиваются следующими цветами уровня.
 
 PALETTES = {
-    "violet": {"title": "Фиолетовая", "bg_top": (22, 8, 60), "bg_bottom": (88, 20, 146),
-               "blobs": [(120, 30, 170), (20, 60, 175), (80, 20, 130)],
-               "ground_top": (70, 16, 130), "ground_bottom": (26, 10, 80),
-               "block_line": (0, 229, 255), "accent": (0, 229, 255), "accent2": (255, 60, 200)},
-    "ocean": {"title": "Океан", "bg_top": (4, 14, 52), "bg_bottom": (8, 70, 160),
-              "blobs": [(10, 90, 190), (0, 130, 170), (30, 40, 150)],
-              "ground_top": (14, 60, 140), "ground_bottom": (4, 18, 64),
-              "block_line": (0, 255, 200), "accent": (0, 255, 200), "accent2": (255, 200, 40)},
-    "sunset": {"title": "Закат", "bg_top": (44, 6, 44), "bg_bottom": (170, 40, 70),
-               "blobs": [(200, 70, 30), (150, 20, 90), (210, 110, 30)],
-               "ground_top": (140, 26, 70), "ground_bottom": (50, 8, 34),
-               "block_line": (255, 210, 60), "accent": (255, 200, 60), "accent2": (255, 80, 150)},
-    "toxic": {"title": "Токсик", "bg_top": (4, 28, 22), "bg_bottom": (16, 110, 60),
-              "blobs": [(30, 150, 50), (0, 110, 100), (100, 160, 0)],
-              "ground_top": (18, 100, 50), "ground_bottom": (6, 36, 22),
-              "block_line": (200, 255, 40), "accent": (190, 255, 40), "accent2": (0, 255, 180)},
-    "inferno": {"title": "Инферно", "bg_top": (34, 4, 6), "bg_bottom": (150, 28, 12),
-                "blobs": [(190, 50, 0), (130, 10, 20), (210, 100, 0)],
-                "ground_top": (130, 28, 12), "ground_bottom": (46, 8, 6),
-                "block_line": (255, 160, 40), "accent": (255, 150, 40), "accent2": (255, 70, 70)},
-    "candy": {"title": "Конфета", "bg_top": (48, 8, 60), "bg_bottom": (180, 36, 140),
-              "blobs": [(210, 50, 160), (110, 40, 190), (230, 90, 130)],
-              "ground_top": (150, 28, 120), "ground_bottom": (56, 10, 60),
-              "block_line": (120, 245, 255), "accent": (120, 240, 255), "accent2": (255, 240, 120)},
-    "ice": {"title": "Лёд", "bg_top": (8, 22, 50), "bg_bottom": (36, 110, 160),
-            "blobs": [(70, 160, 210), (30, 80, 160), (120, 190, 230)],
-            "ground_top": (36, 100, 160), "ground_bottom": (10, 36, 76),
-            "block_line": (225, 250, 255), "accent": (150, 235, 255), "accent2": (200, 160, 255)},
-    "gold": {"title": "Золото", "bg_top": (32, 18, 4), "bg_bottom": (140, 92, 10),
-             "blobs": [(190, 130, 20), (150, 70, 10), (210, 170, 40)],
-             "ground_top": (130, 84, 10), "ground_bottom": (48, 28, 4),
-             "block_line": (255, 236, 150), "accent": (255, 220, 80), "accent2": (255, 120, 40)},
+    "violet": {"title": "Фиолетовая", "color": (100, 30, 190)},
+    "ocean": {"title": "Океан", "color": (25, 70, 210)},
+    "sunset": {"title": "Закат", "color": (215, 75, 40)},
+    "toxic": {"title": "Токсик", "color": (35, 160, 55)},
+    "inferno": {"title": "Инферно", "color": (195, 25, 45)},
+    "candy": {"title": "Конфета", "color": (210, 40, 165)},
+    "ice": {"title": "Лёд", "color": (30, 145, 215)},
+    "gold": {"title": "Золото", "color": (205, 145, 15)},
 }
 
 PALETTE_ORDER = ["violet", "ocean", "sunset", "toxic", "inferno", "candy", "ice", "gold"]
 FADE_TIME = 0.8
-# цвета, которые плавно смешиваются при смене палитры; фон и земля смешиваются слоями (см. fading)
-BLEND_KEYS = ["background", "panel", "text_soft", "accent", "accent2", "locked", "object_inner", "block_line"]
+MENU_CYCLE = 48.0
+# цвета, которые плавно перетекают при смене палитры
+BLEND_KEYS = ["scene", "background", "bg_top", "bg_bottom", "ground_top", "ground_bottom", "panel"]
 
 palette = None          # имя активной палитры уровня или None (меню)
 palette_from = None     # палитра, из которой идёт переход
@@ -223,35 +202,44 @@ _palette_themes = {}
 _blended = {}
 
 
-# предельная яркость слоёв фона — как у фиолетовой палитры, чтобы все уровни были одинаково «глубокими»
-BRIGHTNESS = {"bg_top": 26, "bg_bottom": 72, "blobs": 92, "ground_top": 61, "ground_bottom": 33}
+def hsv(h, s, v):
+    import colorsys
+    r, g, b = colorsys.hsv_to_rgb(h % 1.0, s, v)
+    return int(r * 255), int(g * 255), int(b * 255)
 
 
-def brightness(c):
-    return 0.3 * c[0] + 0.45 * c[1] + 0.25 * c[2]
+def scene_colors(color):
+    """Все цвета сцены из одного основного: фон, его верх, земля."""
+    return {
+        "scene": tuple(color),
+        "background": tuple(color),
+        "bg_top": darker(color, 0.72),
+        "bg_bottom": tuple(color),
+        "ground_top": darker(color, 0.32),
+        "ground_bottom": darker(color, 0.16),
+        "panel": darker(color, 0.25),
+    }
 
 
-def limit(c, top):
-    b = brightness(c)
-    if b <= top:
-        return tuple(c)
-    return tuple(int(v * top / b) for v in c)
+def menu_color():
+    """Цвет фона меню: медленный круг по радуге."""
+    return hsv(clock.perf_counter() / MENU_CYCLE + 0.62, 0.88, 0.86)
+
+
+def scene_color():
+    t = get_theme()
+    if palette is None and t["fx"]:
+        return menu_color()
+    return t.get("scene", t["background"])
 
 
 def palette_theme(name):
-    """Неоновая тема, перекрашенная в палитру name. Имя темы остаётся "neon"."""
+    """Основная тема, перекрашенная в палитру name. Имя темы остаётся "neon"."""
     if name not in _palette_themes:
-        p = dict(PALETTES.get(name, PALETTES["violet"]))
-        for key, top in BRIGHTNESS.items():
-            p[key] = [limit(c, top) for c in p[key]] if key == "blobs" else limit(p[key], top)
+        p = PALETTES.get(name, PALETTES["violet"])
         t = dict(NEON)
-        t.update({k: v for k, v in p.items() if k != "title"})
+        t.update(scene_colors(p["color"]))
         t["palette"] = name
-        t["background"] = p["bg_top"]
-        t["panel"] = mix(p["bg_top"], p["bg_bottom"], 0.25)
-        t["text_soft"] = mix((255, 255, 255), p["bg_bottom"], 0.25)
-        t["locked"] = mix(p["bg_bottom"], (255, 255, 255), 0.35)
-        t["object_inner"] = mix(p["ground_top"], p["bg_bottom"], 0.4)
         _palette_themes[name] = t
     return _palette_themes[name]
 
@@ -290,14 +278,14 @@ def scene_theme():
     old, k = fading()
     if old is None:
         return target
-    step = int(k * 24)
+    step = int(k * 32)
     key = (old["palette"], palette, step)
     if key not in _blended:
         if len(_blended) > 200:
             _blended.clear()
         t = dict(target)
         for name in BLEND_KEYS:
-            t[name] = mix(old[name], target[name], step / 24)
+            t[name] = mix(old[name], target[name], step / 32)
         _blended[key] = t
     return _blended[key]
 

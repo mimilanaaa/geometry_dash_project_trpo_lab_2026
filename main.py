@@ -16,6 +16,8 @@ from ui.help import HelpView
 from ui.how_to_play import HowToPlayView
 from ui.level_viewer import LevelViewerView, make_demo_level
 from ui.game_view import GameView
+from ui.skins_view import SkinsView
+from ui import skins
 
 WIDTH = 1280
 HEIGHT = 720
@@ -40,7 +42,11 @@ class App:
     def show_menu(self):
         self.stop_game()
         self.window.show_view(MainMenuView(self.play, self.show_forms_only, self.show_settings, arcade.exit,
-                                           on_map=self.open_map, last_track=self.last_track()))
+                                           on_map=self.open_map, last_track=self.last_track(),
+                                           on_skins=self.show_skins))
+
+    def show_skins(self):
+        self.window.show_view(SkinsView(self.show_menu))
 
     def last_track(self):
         if self.level is None or not self.track_title:
@@ -102,6 +108,7 @@ class App:
 
     def start_game(self):
         self.stop_game()
+        skins.add_stat("attempts")
         self.game = GameView(self.level, self.form, self.track_path, self.attempt, self.hud,
                              on_pause=self.show_pause, on_death=self.restart,
                              on_complete=self.show_complete)
@@ -123,6 +130,7 @@ class App:
         self.window.show_view(PauseView(self.game, self.resume, self.restart, self.show_menu))
 
     def show_complete(self):
+        skins.add_stat("completed")
         name = self.track_title or self.level.name
         self.window.show_view(CompleteView(name, self.attempt,
                                            lambda: self.form_chosen(self.form), self.show_menu))

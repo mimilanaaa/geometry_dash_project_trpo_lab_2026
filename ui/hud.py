@@ -24,6 +24,9 @@ class Hud:
             self.best_percent = percent
         self.shown = percent if percent < self.shown else fx.approach(self.shown, percent, 1 / 60, 20)
 
+        if t["fx"]:
+            self.draw_arcade(percent, practice)
+            return
         bw = self.bar_width
         l = (self.width - bw) / 2
         top = self.height - 22
@@ -44,6 +47,21 @@ class Hud:
         if practice:
             fx.text("ПРАКТИКА", self.width - 30, self.height - 52, t["accent2"], 13, theme.FONT_TITLE,
                     anchor_x="right")
+
+    def draw_arcade(self, percent, practice):
+        """Полоска прогресса сверху и процент справа от неё, как в Geometry Dash."""
+        from ui import skins
+        bw = self.width * 0.4
+        l = (self.width - bw) / 2
+        b = self.height - 34
+        fx.progress_bar(l, b, bw, 16, self.shown / 100, skins.current()[1], None)
+        if self.best_percent > 0:
+            bx = l + bw * self.best_percent / 100
+            arcade.draw_lrbt_rectangle_filled(bx - 1.5, bx + 1.5, b - 5, b + 21, (255, 255, 255, 220))
+        fx.label(str(int(percent)) + "%", l + bw + 18, b + 8, 20, anchor_y="center")
+        if practice:
+            fx.label("ПРАКТИКА", self.width - 24, b + 8, 14, color=(0, 230, 255), anchor_x="right",
+                     anchor_y="center")
 
     def reset(self):
         self.best_percent = 0
