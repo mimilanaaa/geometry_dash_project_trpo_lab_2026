@@ -5,6 +5,7 @@ from ui import settings
 from ui import fx
 from ui import form_view
 from ui import object_view
+from ui import sounds
 from ui import art
 from ui.widgets import Button, Menu, header, hint, chip, chip_width, chunky, GREEN
 
@@ -431,8 +432,11 @@ class SettingsView(BaseView):
             else:
                 for _ in range(len(theme.THEMES) - 1):
                     theme.toggle_theme()
+            sounds.play("select")
         else:
             settings.change_volume(row, step * 10)
+            # у ползунка «Эффекты» сразу слышно новую громкость
+            sounds.play("click" if row == "sfx_volume" else "tick")
 
     def set_from_mouse(self, x):
         l, r = self.slider_box()
@@ -472,6 +476,7 @@ class SettingsView(BaseView):
                         w = chip_width(th["title"])
                         if px <= x <= px + w:
                             theme.set_theme(th["name"])
+                            sounds.play("select")
                         px += w + 10
                 else:
                     self.drag = row
@@ -482,4 +487,6 @@ class SettingsView(BaseView):
             self.set_from_mouse(x)
 
     def on_mouse_release(self, x, y, button, modifiers):
+        if self.drag:
+            sounds.play("click" if self.drag == "sfx_volume" else "tick")
         self.drag = None
