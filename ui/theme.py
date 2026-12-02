@@ -104,9 +104,17 @@ FORM_NAMES = {
     "ufo": "НЛО",
 }
 
+FORM_CONTROLS = {
+    "cube": "Пробел — прыжок",
+    "ship": "Зажать пробел — вверх",
+    "ball": "Пробел — сменить гравитацию",
+    "wave": "Зажать пробел — вверх",
+    "ufo": "Пробел — подскок",
+}
+
 FORM_ORDER = ["cube", "ship", "ball", "wave", "ufo"]
 
-FIRST_VERSION_FORMS = ["cube", "ship"]
+AVAILABLE_FORMS = ["cube", "ship", "ball", "wave", "ufo"]
 
 FONT_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts")
 FONT = "Arial"

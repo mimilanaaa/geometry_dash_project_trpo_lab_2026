@@ -18,6 +18,8 @@ GROUND_SCREEN_Y = 110
 PORTAL_SIZE = 110
 JUMP_KEYS = (arcade.key.SPACE, arcade.key.UP, arcade.key.W)
 DEATH_DELAY = 0.7
+# Волна рисуется меньше остальных: у неё маленький хитбокс.
+DRAW_SIZE = {"wave": 36}
 
 
 class Piece:
@@ -239,7 +241,8 @@ class GameView(arcade.View):
                     arcade.draw_lrbt_rectangle_filled(sx - back - size / 2, sx - back + size / 2,
                                                       ty - size / 2, ty + size / 2, fx.with_alpha(color, 150 * k))
                 fx.glow(sx - 25, sy - 25, 50, 50, 6, color, 55, 18)
-            form_view.draw_form(p.form_name, sx, sy, physics.BLOCK, p.angle)
+            size = DRAW_SIZE.get(p.form_name, physics.BLOCK)
+            form_view.draw_form(p.form_name, sx, sy, size, p.angle)
 
         for piece in self.pieces:
             half = piece.size / 2
@@ -249,7 +252,8 @@ class GameView(arcade.View):
                                               piece.y - half, piece.y + half, piece.color)
 
         self.hud.draw(s.percent(), self.attempt, p.form_name)
-        fx.text("Пробел — прыжок   Esc — пауза", 24, 22, fx.with_alpha(t["text_soft"], 170), 11, theme.FONT,
+        controls = theme.FORM_CONTROLS.get(p.form_name, "Пробел — прыжок")
+        fx.text(controls + "   Esc — пауза", 24, 22, fx.with_alpha(t["text_soft"], 170), 11, theme.FONT,
                 bold=True)
         if self.music.error:
             arcade.draw_text(self.music.error, w - 24, 24, t["accent"], 12, font_name=theme.FONT,

@@ -7,7 +7,8 @@ from ui import settings
 from ui import fx
 from ui import object_view
 from ui.widgets import chip, chip_width, hint
-from generator.level_format import Level, Obstacle, Portal, ObjectType, FormType
+from generator.level_format import Level
+from core.demo import make_demo_level
 
 WIDTH = 1280
 HEIGHT = 720
@@ -22,23 +23,6 @@ MAX_ZOOM = 2.0
 
 KIND_NAMES = {"spike": "Шип", "block": "Блок", "orb": "Орб", "pad": "Батут", "portal": "Портал"}
 MODE_NAMES = {"cube": "КУБ", "ship": "КОРАБЛЬ", "gravity": "ГРАВИТАЦИЯ", "ball": "ШАР", "wave": "ВОЛНА", "ufo": "НЛО"}
-
-
-def make_demo_level():
-    level = Level(name="Демо-уровень", bpm=120.0, duration=20.0, track_name="Без трека")
-    beat = 60 / level.bpm
-    speed = 300
-    kinds = [ObjectType.SPIKE, ObjectType.BLOCK, ObjectType.SPIKE, ObjectType.PAD,
-             ObjectType.SPIKE, ObjectType.ORB, ObjectType.BLOCK, ObjectType.SPIKE]
-    for i in range(1, 17):
-        time = i * 2 * beat
-        kind = kinds[i % len(kinds)]
-        y = 120 if kind == ObjectType.ORB else 0
-        level.obstacles.append(Obstacle(x=time * speed, y=y, time=time, type=kind))
-    level.portals.append(Portal(x=8.5 * speed, y=0, time=8.5, target_form=FormType.SHIP))
-    level.portals.append(Portal(x=12.5 * speed, y=0, time=12.5, target_form=FormType.CUBE,
-                                speed_multiplier=1.5))
-    return level
 
 
 def value_of(item):

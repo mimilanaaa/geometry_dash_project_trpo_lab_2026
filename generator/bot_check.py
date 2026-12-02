@@ -10,6 +10,8 @@ STEPS_PER_DECISION = 4
 MAX_STATES = 240
 BAND = 8
 WINDOW = physics.BLOCK * 3
+# Формы, которые летают между полом и потолком, а не бегают по опоре.
+FLYING_FORMS = ("ship", "wave", "ufo")
 
 
 class BotResult:
@@ -153,8 +155,8 @@ class Bot:
     def target_height(self, state):
         session = self.session
 
-        if state["form"] == "ship":
-            # Для корабля сохраняем состояния в разных частях коридора.
+        if state["form"] in FLYING_FORMS:
+            # Для летающих форм сохраняем состояния в разных частях коридора.
             return (
                 session.floor
                 + physics.SHIP_CEILING / 2
@@ -334,7 +336,7 @@ def main():
         print(
             "Использование: "
             "python -m generator.bot_check "
-            "<level.json> [cube|ship]"
+            "<level.json> [cube|ship|ball|wave|ufo]"
         )
         raise SystemExit(1)
 

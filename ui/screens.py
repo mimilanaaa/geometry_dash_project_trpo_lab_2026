@@ -94,7 +94,7 @@ class MainMenuView(BaseView):
         t = theme
         self.play = PlayButton("ИГРАТЬ", w=210, h=210, action=on_play, delay=0.15)
         cards = [Button("ФОРМЫ", w=196, h=210, style="card", action=on_forms, icon="cube",
-                        sub="Куб · Корабль", color=t.FORM_COLORS["cube"], delay=0.25)]
+                        sub="Пять форм", color=t.FORM_COLORS["cube"], delay=0.25)]
         if on_map:
             cards.append(Button("КАРТА", w=196, h=210, style="card", action=on_map, icon="ship",
                                 sub="Генерации уровня", color=t.FORM_COLORS["ship"], delay=0.32))

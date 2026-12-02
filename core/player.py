@@ -1,16 +1,26 @@
 from core import physics
+from core.forms.ball import Ball
 from core.forms.cube import Cube
 from core.forms.ship import Ship
+from core.forms.ufo import Ufo
+from core.forms.wave import Wave
 
 FORMS = {
     "cube": Cube,
     "ship": Ship,
+    "ball": Ball,
+    "wave": Wave,
+    "ufo": Ufo,
 }
 
 
+def form_class(name):
+    """Класс формы по имени из формата уровня; несделанные (робот, паук) играются кубом."""
+    return FORMS.get(name, Cube)
+
+
 def make_form(name):
-    """Форма по имени из формата уровня; ещё не сделанные формы пока играются кубом."""
-    return FORMS.get(name, Cube)()
+    return form_class(name)()
 
 
 class Player:
@@ -34,7 +44,7 @@ class Player:
         return self.form.height
 
     def hitbox(self):
-        half = physics.BLOCK / 2
+        half = self.form.width / 2
         return self.x - half, self.x + half, self.y, self.y + self.height
 
     def center_y(self):

@@ -2,7 +2,7 @@ import bisect
 
 from core import physics
 from core import collision
-from core.player import Player
+from core.player import Player, form_class
 
 
 def value_of(item):
@@ -127,6 +127,12 @@ class GameSession:
 
         self.player.x = -self.lead
 
+        self.gravity_marks = [
+            (obj.x, obj.target)
+            for obj in objects
+            if obj.kind == "gravity"
+        ]
+
         self.ceiling_spans = self.find_ceiling_spans()
 
         self.time = 0.0
@@ -142,7 +148,12 @@ class GameSession:
 
         form = self.player.form.name
         gravity = 1
-        start = None
+        # Если начальная форма с потолком, он есть с самого начала уровня.
+        start = (
+            float("-inf")
+            if self.player.form.has_ceiling
+            else None
+        )
 
         for obj in self.objects:
             if obj.kind == "portal":
@@ -155,7 +166,7 @@ class GameSession:
                 continue
 
             enabled = (
-                form == "ship"
+                form_class(form).has_ceiling
                 or gravity < 0
             )
 
@@ -173,9 +184,20 @@ class GameSession:
 
     def has_ceiling(self):
         return (
-            self.player.form.name == "ship"
+            self.player.form.has_ceiling
             or self.player.gravity < 0
         )
+
+    def gravity_at(self, x):
+        """Гравитация, которую задают гравитационные порталы до точки x."""
+        gravity = 1
+
+        for mark_x, target in self.gravity_marks:
+            if mark_x > x:
+                break
+            gravity = target
+
+        return gravity
 
     def percent(self):
         return max(
@@ -184,8 +206,8 @@ class GameSession:
         )
 
     def press(self):
-        # Буфер нового нажатия используется кольцами ORB.
-        self.orb_buffer = 0.12
+        # Новое нажатие помнится недолго: его берут шар, НЛО и кольца ORB.
+        self.orb_buffer = physics.PRESS_BUFFER
 
     def update(self, dt, holding):
         if self.state != "playing":
@@ -220,6 +242,12 @@ class GameSession:
             )
 
         # Форма использует состояние опоры с предыдущего шага.
+        if (
+            self.orb_buffer > 0
+            and player.form.click(player)
+        ):
+            self.orb_buffer = 0.0
+
         player.form.update(
             player,
             self.holding,
@@ -303,6 +331,9 @@ class GameSession:
             if not obj.used and player.x >= obj.x:
                 obj.used = True
                 player.change_form(obj.target)
+                # Шар сам переворачивает гравитацию; дальше уровень
+                # рассчитан на ту, что задали гравитационные порталы.
+                player.change_gravity(self.gravity_at(obj.x))
                 self.events.append(("portal", obj.target))
 
         elif kind == "gravity":
