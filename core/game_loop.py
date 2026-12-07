@@ -2,7 +2,7 @@ import bisect
 
 from core import physics
 from core import collision
-from core.player import Player, form_class
+from core.player import Player, form_class, make_form
 
 
 def value_of(item):
@@ -51,6 +51,29 @@ class LevelObject:
         self.used = False
         self.props = props or {}
         self.flip = bool(self.props.get("flip", False))
+
+
+class Checkpoint:
+    """Контрольная точка режима практики: снимок всего, что меняется по ходу забега."""
+
+    __slots__ = (
+        "time", "x", "y", "vy", "angle",
+        "on_ground", "gravity", "form", "used"
+    )
+
+    def __init__(self, session):
+        player = session.player
+        self.time = session.time
+        self.x = player.x
+        self.y = player.y
+        self.vy = player.vy
+        self.angle = player.angle
+        self.on_ground = player.on_ground
+        self.gravity = player.gravity
+        self.form = player.form.name
+        # Какие порталы, батуты и кольца уже сработали: после возврата
+        # к точке те, что дальше неё, должны сработать снова.
+        self.used = [obj.used for obj in session.objects]
 
 
 class GameSession:
@@ -142,6 +165,11 @@ class GameSession:
         self.orb_buffer = 0.0
         self.accum = 0.0
         self.events = []
+
+        # Режим практики: после смерти забег продолжается
+        # с последней контрольной точки, а без них — с начала.
+        self.checkpoints = []
+        self.start = Checkpoint(self)
 
     def find_ceiling_spans(self):
         spans = []
@@ -376,3 +404,48 @@ class GameSession:
         self.state = "dead"
         self.player.alive = False
         self.events.append(("death", None))
+
+    # --- режим практики ---
+
+    def add_checkpoint(self):
+        """Ставит контрольную точку там, где сейчас игрок. Мёртвому — нельзя."""
+        if self.state != "playing":
+            return False
+
+        self.checkpoints.append(Checkpoint(self))
+        return True
+
+    def remove_checkpoint(self):
+        """Убирает последнюю точку: после смерти вернёт к предыдущей."""
+        if not self.checkpoints:
+            return False
+
+        self.checkpoints.pop()
+        return True
+
+    def respawn(self):
+        """Возвращает забег к последней контрольной точке, а если её нет — к началу."""
+        if self.checkpoints:
+            point = self.checkpoints[-1]
+        else:
+            point = self.start
+
+        player = self.player
+
+        self.time = point.time
+        player.x = point.x
+        player.y = point.y
+        player.vy = point.vy
+        player.angle = point.angle
+        player.on_ground = point.on_ground
+        player.gravity = point.gravity
+        player.form = make_form(point.form)
+        player.alive = True
+
+        for obj, used in zip(self.objects, point.used):
+            obj.used = used
+
+        self.accum = 0.0
+        self.orb_buffer = 0.0
+        self.events.clear()
+        self.state = "playing"
