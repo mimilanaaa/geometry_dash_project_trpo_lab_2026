@@ -20,7 +20,8 @@ class Hud:
     def draw(self, percent, attempt=1, form="cube", practice=False):
         t = theme.get_theme()
         percent = max(0, min(100, percent))
-        if percent > self.best_percent:
+        # в практике рекорд не засчитывается: игрок возвращается к контрольным точкам
+        if percent > self.best_percent and not practice:
             self.best_percent = percent
         self.shown = percent if percent < self.shown else fx.approach(self.shown, percent, 1 / 60, 20)
 

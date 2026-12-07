@@ -35,6 +35,16 @@ class TrackPlayer:
         if self.player is not None:
             self.player.play()
 
+    def seek(self, seconds):
+        """Перематывает трек: в режиме практики музыка идёт с контрольной точки."""
+        if self.player is None:
+            return False
+        try:
+            self.player.seek(max(0.0, seconds))
+            return True
+        except Exception:
+            return False
+
     def stop(self):
         if self.player is not None:
             try:
