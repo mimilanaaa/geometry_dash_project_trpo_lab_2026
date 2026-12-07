@@ -51,7 +51,20 @@ FORMS = ["cube", "ship", "ball", "wave", "ufo"]
 # Скины остальных форм: (id, название, условие открытия). Рисунки — в ui/form_art.py.
 # Каждый список начинается с классического варианта, он открыт всегда.
 FORM_SKINS = {
-    "ship": [("ship_classic", "Классика", None)],
+    "ship": [
+        ("ship_classic", "Классика", None),
+        ("ship_rocket", "Ракета", None),
+        ("ship_jet", "Истребитель", None),
+        ("ship_paper", "Бумажный", None),
+        ("ship_boat", "Катер", ("attempts", 15)),
+        ("ship_bird", "Птица", ("attempts", 40)),
+        ("ship_shark", "Акула", ("attempts", 80)),
+        ("ship_manta", "Скат", ("attempts", 120)),
+        ("ship_bee", "Пчела", ("completed", 1)),
+        ("ship_tank", "Танк", ("completed", 3)),
+        ("ship_star", "Звездолёт", ("completed", 6)),
+        ("ship_dragon", "Дракон", ("completed", 9)),
+    ],
     "ball": [("ball_classic", "Классика", None)],
     "wave": [("wave_classic", "Классика", None)],
     "ufo": [("ufo_classic", "Классика", None)],

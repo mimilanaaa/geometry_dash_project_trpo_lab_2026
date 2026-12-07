@@ -45,3 +45,152 @@ def darker(c, k=0.7):
 
 def lighter(c, k=0.4):
     return tuple(int(v + (255 - v) * k) for v in c[:3])
+
+
+def band(d, n, box, x0, x1, fill):
+    """Вертикальная полоса внутри овала box (для полосок пчелы и т.п.)."""
+    import math
+    l, t, r, b = box
+    cx, cy, rx, ry = (l + r) / 2, (t + b) / 2, (r - l) / 2, (b - t) / 2
+    top, bottom = [], []
+    steps = 12
+    for i in range(steps + 1):
+        x = x0 + (x1 - x0) * i / steps
+        k = max(0.0, 1 - ((x - cx) / rx) ** 2)
+        h = ry * math.sqrt(k)
+        top.append((x * n, (cy - h) * n))
+        bottom.append((x * n, (cy + h) * n))
+    d.polygon(top + bottom[::-1], fill=tuple(fill[:3]) + (255,))
+
+
+def flame(d, n, x, y0, y1):
+    """Огонёк двигателя, вылетающий влево."""
+    mid = (y0 + y1) / 2
+    d.polygon([(x * n, y0 * n), ((x - 0.1) * n, mid * n), (x * n, y1 * n)], fill=(255, 150, 30, 255))
+    d.polygon([(x * n, (y0 + 0.02) * n), ((x - 0.05) * n, mid * n), (x * n, (y1 - 0.02) * n)],
+              fill=(255, 240, 120, 255))
+
+
+# --- корабли ---
+
+@design("ship_rocket")
+def ship_rocket(d, n, c1, c2, rider):
+    poly(d, n, [(0.08, 0.6), (0.2, 0.6), (0.08, 0.44)], darker(c1))
+    poly(d, n, [(0.08, 0.86), (0.2, 0.86), (0.06, 0.98)], darker(c1))
+    rider((0.3 * n, 0.22 * n, 0.64 * n, 0.56 * n))
+    rect(d, n, (0.08, 0.56, 0.84, 0.9), c1, 0.16)
+    poly(d, n, [(0.82, 0.57), (0.99, 0.73), (0.82, 0.89)], c2)
+    d.rectangle([0.14 * n, 0.7 * n, 0.8 * n, 0.76 * n], fill=tuple(c2) + (255,))
+    for x in (0.26, 0.44, 0.62):
+        oval(d, n, (x - 0.035, 0.62, x + 0.035, 0.69), lighter(c2, 0.5), 0.02)
+
+
+@design("ship_jet")
+def ship_jet(d, n, c1, c2, rider):
+    poly(d, n, [(0.04, 0.68), (0.16, 0.66), (0.08, 0.46)], darker(c1))
+    rider((0.36 * n, 0.3 * n, 0.66 * n, 0.6 * n))
+    poly(d, n, [(0.02, 0.66), (0.78, 0.6), (0.99, 0.7), (0.78, 0.8), (0.02, 0.78)], c1)
+    poly(d, n, [(0.3, 0.74), (0.56, 0.74), (0.38, 0.97), (0.22, 0.97)], c2)
+    d.line([0.08 * n, 0.72 * n, 0.9 * n, 0.7 * n], fill=tuple(lighter(c1)) + (255,), width=lw(n, 0.02))
+    flame(d, n, 0.02, 0.67, 0.77)
+
+
+@design("ship_paper")
+def ship_paper(d, n, c1, c2, rider):
+    rider((0.32 * n, 0.24 * n, 0.64 * n, 0.56 * n))
+    poly(d, n, [(0.02, 0.6), (0.98, 0.7), (0.02, 0.94), (0.24, 0.72)], c1)
+    poly(d, n, [(0.24, 0.72), (0.98, 0.7), (0.38, 0.86)], c2)
+    d.line([0.24 * n, 0.72 * n, 0.98 * n, 0.7 * n], fill=BLACK, width=lw(n, 0.025))
+
+
+@design("ship_shark")
+def ship_shark(d, n, c1, c2, rider):
+    poly(d, n, [(0.66, 0.62), (0.8, 0.4), (0.86, 0.64)], darker(c1))
+    rider((0.24 * n, 0.22 * n, 0.58 * n, 0.56 * n))
+    poly(d, n, [(0.18, 0.74), (0.0, 0.54), (0.06, 0.76), (0.0, 0.97)], darker(c1))
+    oval(d, n, (0.1, 0.56, 0.98, 0.94), c1)
+    d.chord([0.12 * n, 0.66 * n, 0.96 * n, 0.92 * n], 0, 180, fill=tuple(lighter(c2, 0.5)) + (255,))
+    oval(d, n, (0.8, 0.64, 0.86, 0.7), (255, 255, 255), 0.015)
+    d.line([0.74 * n, 0.8 * n, 0.95 * n, 0.78 * n], fill=BLACK, width=lw(n, 0.025))
+    for i in range(4):
+        x = 0.78 + i * 0.04
+        d.polygon([(x * n, 0.79 * n), ((x + 0.03) * n, 0.79 * n), ((x + 0.015) * n, 0.84 * n)], fill=WHITE)
+
+
+@design("ship_bird")
+def ship_bird(d, n, c1, c2, rider):
+    rider((0.32 * n, 0.22 * n, 0.66 * n, 0.56 * n))
+    poly(d, n, [(0.16, 0.7), (0.0, 0.58), (0.03, 0.74), (0.0, 0.88), (0.18, 0.8)], darker(c1))
+    oval(d, n, (0.12, 0.56, 0.88, 0.92), c1)
+    poly(d, n, [(0.86, 0.66), (0.99, 0.73), (0.86, 0.8)], (255, 190, 40))
+    poly(d, n, [(0.22, 0.72), (0.52, 0.7), (0.1, 0.44)], c2)
+    oval(d, n, (0.76, 0.64, 0.82, 0.7), (255, 255, 255), 0.015)
+
+
+@design("ship_manta")
+def ship_manta(d, n, c1, c2, rider):
+    d.line([0.04 * n, 0.74 * n, 0.3 * n, 0.74 * n], fill=BLACK, width=lw(n, 0.05))
+    d.line([0.04 * n, 0.74 * n, 0.3 * n, 0.74 * n], fill=tuple(darker(c1)) + (255,), width=lw(n, 0.025))
+    rider((0.34 * n, 0.24 * n, 0.66 * n, 0.56 * n))
+    poly(d, n, [(0.14, 0.74), (0.5, 0.56), (0.98, 0.74), (0.5, 0.92)], c1)
+    poly(d, n, [(0.34, 0.74), (0.5, 0.66), (0.8, 0.74), (0.5, 0.82)], c2)
+
+
+@design("ship_bee")
+def ship_bee(d, n, c1, c2, rider):
+    oval(d, n, (0.62, 0.36, 0.86, 0.6), (220, 245, 255, 190), 0.03)
+    rider((0.28 * n, 0.22 * n, 0.6 * n, 0.54 * n))
+    poly(d, n, [(0.14, 0.72), (0.0, 0.76), (0.14, 0.8)], (40, 40, 40))
+    box = (0.1, 0.54, 0.92, 0.96)
+    oval(d, n, box, c1)
+    for x0 in (0.3, 0.54, 0.76):
+        band(d, n, (0.12, 0.56, 0.9, 0.94), x0, x0 + 0.1, (30, 30, 36))
+    d.ellipse([v * n for v in box], outline=BLACK, width=lw(n))
+    oval(d, n, (0.8, 0.66, 0.86, 0.72), (255, 255, 255), 0.015)
+
+
+@design("ship_tank")
+def ship_tank(d, n, c1, c2, rider):
+    rider((0.3 * n, 0.24 * n, 0.62 * n, 0.56 * n))
+    rect(d, n, (0.66, 0.6, 0.99, 0.68), c2, 0.02)
+    poly(d, n, [(0.1, 0.8), (0.18, 0.56), (0.84, 0.56), (0.92, 0.8)], c1)
+    rect(d, n, (0.04, 0.78, 0.96, 0.97), (60, 60, 70), 0.09)
+    for i in range(5):
+        x = 0.14 + i * 0.18
+        oval(d, n, (x - 0.06, 0.81, x + 0.06, 0.94), (140, 140, 155), 0.02)
+
+
+@design("ship_dragon")
+def ship_dragon(d, n, c1, c2, rider):
+    for x in (0.66, 0.76, 0.86):
+        poly(d, n, [(x - 0.05, 0.62), (x, 0.44), (x + 0.05, 0.62)], c2)
+    rider((0.26 * n, 0.24 * n, 0.58 * n, 0.56 * n))
+    poly(d, n, [(0.0, 0.58), (0.22, 0.66), (0.24, 0.8)], darker(c1))
+    poly(d, n, [(0.04, 0.8), (0.2, 0.6), (0.8, 0.58), (0.99, 0.66), (0.84, 0.76), (0.98, 0.84), (0.74, 0.92),
+                (0.18, 0.92)], c1)
+    oval(d, n, (0.8, 0.62, 0.86, 0.68), (255, 230, 60), 0.015)
+    for i in range(3):
+        x = 0.86 + i * 0.035
+        d.polygon([(x * n, 0.76 * n), ((x + 0.03) * n, 0.77 * n), ((x + 0.01) * n, 0.8 * n)], fill=WHITE)
+
+
+@design("ship_boat")
+def ship_boat(d, n, c1, c2, rider):
+    rider((0.3 * n, 0.24 * n, 0.62 * n, 0.56 * n))
+    poly(d, n, [(0.62, 0.62), (0.76, 0.4), (0.82, 0.62)], GLASS)
+    poly(d, n, [(0.02, 0.6), (0.98, 0.58), (0.84, 0.92), (0.12, 0.92)], c1)
+    d.polygon([(0.08 * n, 0.72 * n), (0.92 * n, 0.71 * n), (0.88 * n, 0.78 * n), (0.1 * n, 0.79 * n)],
+              fill=tuple(c2) + (255,))
+    d.line([0.02 * n, 0.6 * n, 0.98 * n, 0.58 * n], fill=tuple(lighter(c1, 0.6)) + (255,), width=lw(n, 0.02))
+
+
+@design("ship_star")
+def ship_star(d, n, c1, c2, rider):
+    rect(d, n, (0.04, 0.6, 0.18, 0.7), c2, 0.03)
+    rect(d, n, (0.04, 0.78, 0.18, 0.88), c2, 0.03)
+    flame(d, n, 0.04, 0.61, 0.69)
+    flame(d, n, 0.04, 0.79, 0.87)
+    rider((0.32 * n, 0.22 * n, 0.64 * n, 0.54 * n))
+    poly(d, n, [(0.12, 0.6), (0.76, 0.56), (0.99, 0.72), (0.76, 0.88), (0.12, 0.86)], c1)
+    poly(d, n, [(0.3, 0.72), (0.66, 0.72), (0.44, 0.97), (0.26, 0.97)], darker(c2, 0.85))
+    oval(d, n, (0.78, 0.67, 0.88, 0.77), lighter(c2, 0.6), 0.02)
