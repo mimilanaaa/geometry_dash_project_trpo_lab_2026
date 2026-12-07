@@ -19,6 +19,7 @@ from ui.game_view import GameView
 from ui.skins_view import SkinsView
 from ui import skins
 from ui import library
+from ui import records
 from ui.levels_view import LevelsView
 
 WIDTH = 1280
@@ -46,6 +47,7 @@ class App:
     # --- меню ---
 
     def show_menu(self):
+        self.end_attempt()
         self.stop_game()
         self.window.show_view(MainMenuView(self.play, self.show_forms_only, self.show_settings, arcade.exit,
                                            on_map=self.open_map, last_track=self.last_track(),
@@ -104,6 +106,8 @@ class App:
         self.track_path = track_path
         self.track_title = title
         self.hud.reset()
+        # отметка рекорда на полоске прогресса и «новый рекорд» — с учётом прошлых запусков игры
+        self.hud.best_percent = records.best(level)
         if back is None:
             back = self.show_menu if self.demo else self.show_track
         self.window.show_view(FormSelectView(self.form_chosen, back, self.form, practice=self.practice,
@@ -154,6 +158,7 @@ class App:
         self.stop_game()
         if not self.practice:
             skins.add_stat("attempts")
+        self.recorded = False
         self.game = GameView(self.level, self.form, self.track_path, self.attempt, self.hud,
                              on_pause=self.show_pause, on_death=self.restart,
                              on_complete=self.show_complete, practice=self.practice)
@@ -163,12 +168,24 @@ class App:
         if self.game is not None:
             self.game.stop_music()
 
+    def end_attempt(self, completed=False):
+        """Записывает рекорд закончившейся попытки (смерть, перезапуск, выход в меню или финиш)."""
+        if self.game is None or getattr(self, "recorded", True):
+            return
+        if self.practice:
+            # забег с контрольными точками — тренировка, в рекорды он не идёт
+            self.recorded = True
+            return
+        self.recorded = True
+        records.finish(self.level, self.game.session.percent(), completed)
+
     def resume(self):
         self.window.show_view(self.game)
 
     def restart(self):
         # и после проигрыша, и из паузы новая попытка начинается сразу, без промежуточного окна;
         # в практике попытки считает сам забег: каждый возврат к точке — попытка
+        self.end_attempt()
         if self.game is not None:
             self.attempt = self.game.attempt
         self.attempt += 1
@@ -186,6 +203,7 @@ class App:
             name += " — практика"
         else:
             skins.add_stat("completed")
+        self.end_attempt(completed=True)
         self.window.show_view(CompleteView(name, self.game.attempt,
                                            lambda: self.form_chosen(self.form), self.show_menu,
                                            on_save=self.save_current if self.can_save() else None,
