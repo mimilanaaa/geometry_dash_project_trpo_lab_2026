@@ -8,6 +8,7 @@ from ui import theme
 from ui import settings
 from ui import fx
 from ui import library
+from ui import sounds
 from ui.widgets import Button, Menu, header, hint, chip, chip_width
 
 FORMATS = [".mp3", ".wav", ".ogg", ".flac"]
@@ -86,7 +87,7 @@ class TrackLoadView(arcade.View):
                                       color=theme.FORM_COLORS["cube"])
         self.variant_button = Button("ЕЩЁ ВАРИАНТ", w=210, h=54, action=self.next_variant)
         self.map_button = Button("КАРТА", w=170, h=54, action=self.open_map, color=theme.FORM_COLORS["ship"])
-        self.save_button = Button("СОХРАНИТЬ", w=200, h=54, action=self.save_level, color=(255, 190, 0))
+        self.save_button = Button("СОХРАНИТЬ", w=200, h=54, action=self.save_level, color=(255, 190, 0), sound="")
         self.play_button = Button("ИГРАТЬ", w=210, h=60, style="primary", action=self.play, size=19)
         self.saved_time = -10.0
         self.menu = Menu([self.choose_button])
@@ -260,6 +261,7 @@ class TrackLoadView(arcade.View):
         if difficulty == self.difficulty or self.busy():
             return
         self.difficulty = difficulty
+        sounds.play("select")
         if self.track is not None:
             self.load_prepared()
         elif self.result is not None:
@@ -289,6 +291,7 @@ class TrackLoadView(arcade.View):
             return
         self.saved_time = self.time
         self.update_save_button()
+        sounds.play("save")
 
     def open_map(self):
         if self.state == "done" and self.on_map:

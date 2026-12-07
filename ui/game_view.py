@@ -11,6 +11,7 @@ from ui import shadow
 from ui import fx
 from ui.widgets import chip, chip_width
 from ui import skins
+from ui import sounds
 from core import physics
 from core.game_loop import GameSession
 from music.loader import TrackPlayer
@@ -61,6 +62,7 @@ class GameView(arcade.View):
         # рекорд до этой попытки: окна смерти больше нет, новый рекорд показываем прямо в забеге
         self.best_before = hud.best_percent
         self.new_record = False
+        self.record_sound = False
         self.pieces = []
         self.flash = 0.0
         self.flash_color = (255, 255, 255)
@@ -138,13 +140,16 @@ class GameView(arcade.View):
             if kind == "portal":
                 self.flash = 0.35
                 self.flash_color = theme.get_form_color(value)
+                sounds.play("portal", 0.7)
 
             elif kind == "gravity":
                 self.flash = 0.35
                 self.flash_color = object_view.gravity_color(value)
+                sounds.play("portal", 0.7)
 
             elif kind == "death":
                 self.music.stop()
+                sounds.play("death")
                 self.new_record = int(s.percent()) > int(self.best_before)
 
                 p = s.player
@@ -168,6 +173,10 @@ class GameView(arcade.View):
 
         if s.state == "dead":
             self.death_timer += delta_time
+            # звук рекорда — чуть позже взрыва, когда появляется надпись «Новый рекорд»
+            if self.new_record and not self.record_sound and self.death_timer > 0.3:
+                self.record_sound = True
+                sounds.play("record")
 
             if (
                 self.death_timer >= DEATH_DELAY
@@ -179,6 +188,7 @@ class GameView(arcade.View):
         elif s.state == "complete" and not self.finished:
             self.finished = True
             self.music.stop()
+            sounds.play("complete")
             self.on_complete()
 
     # --- отрисовка ---

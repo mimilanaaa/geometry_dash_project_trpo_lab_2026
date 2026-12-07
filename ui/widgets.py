@@ -3,8 +3,10 @@ from ui import theme
 from ui import fx
 from ui import form_view
 from ui import art
+from ui import sounds
 
 GREEN = (110, 225, 30)
+BACK_LABELS = ("НАЗАД", "В МЕНЮ", "ОТМЕНА", "ВЫХОД")
 CYAN = (0, 190, 255)
 
 
@@ -24,8 +26,12 @@ def chunky(l, b, w, h, r, color, alpha=255, press=0.0):
 
 class Button:
     def __init__(self, label, x=0, y=0, w=260, h=56, style="glass", action=None,
-                 icon=None, sub="", color=None, delay=0.0, size=16):
+                 icon=None, sub="", color=None, delay=0.0, size=16, sound=None):
         self.label = label
+        # звук нажатия: «назад» у кнопок возврата, обычный щелчок у остальных; "" — без звука
+        if sound is None:
+            sound = "back" if icon == "back" or label in BACK_LABELS else "click"
+        self.sound = sound
         self.x = x
         self.y = y
         self.w = w
@@ -55,6 +61,8 @@ class Button:
         if not self.enabled:
             return False
         self.press = 1.0
+        if self.sound:
+            sounds.play(self.sound)
         if self.action:
             self.action()
         return True
@@ -212,6 +220,7 @@ class Menu:
             return True
         else:
             return False
+        sounds.play("tick", 0.6)
         self.refresh()
         return True
 
