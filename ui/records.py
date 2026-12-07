@@ -23,6 +23,20 @@ def _value(obj, key, default=None):
 
 def level_key(level):
     """Ключ уровня; level — объект Level или словарь из файла уровня."""
+    if not isinstance(level, dict):
+        cached = getattr(level, "_record_key", None)
+        if cached:
+            return cached
+        key = _make_key(level)
+        try:
+            level._record_key = key
+        except AttributeError:
+            pass
+        return key
+    return _make_key(level)
+
+
+def _make_key(level):
     parts = [str(_value(level, "track_hash", "") or "")]
     for o in _value(level, "obstacles", []) or []:
         parts.append("%.1f:%s" % (float(_value(o, "x", 0.0)), _value(o, "type", "")))
