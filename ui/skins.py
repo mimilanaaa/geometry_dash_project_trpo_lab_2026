@@ -26,6 +26,8 @@ SKINS = [
     ("angry", "Злюка", "angry", "inner", None),
     ("happy", "Радость", "happy", "dots", None),
     ("pixel", "Пиксель", "pixel", "checker", None),
+    ("diamond", "Ромб", "smile", "diamond", None),
+    ("target", "Мишень", "wow", "target", None),
     ("sleepy", "Соня", "sleepy", "plain", ("attempts", 10)),
     ("robot", "Робот", "robot", "frame", ("attempts", 25)),
     ("cat", "Котик", "cat", "inner", ("attempts", 50)),
@@ -42,16 +44,97 @@ SKINS = [
     ("skull", "Череп", "skull", "corners", ("completed", 7)),
     ("teeth", "Оскал", "teeth", "split", ("completed", 10)),
     ("king", "Король", "king", "inner", ("completed", 15)),
+    ("bricks", "Кирпич", "angry", "bricks", ("attempts", 20)),
+    ("circuit", "Схема", "robot", "circuit", ("attempts", 35)),
+    ("zigzag", "Зигзаг", "happy", "zigzag", ("attempts", 60)),
+    ("cross", "Плюс", "cool", "cross", ("attempts", 90)),
+    ("halves", "Пополам", "wink", "halves", ("attempts", 125)),
+    ("grid", "Сетка", "pixel", "grid", ("attempts", 175)),
+    ("sly", "Хитрец", "sly", "split", ("attempts", 250)),
+    ("sad", "Грустный", "sad", "band", ("completed", 6)),
+    ("bear", "Мишка", "bear", "plain", ("completed", 8)),
+    ("frog", "Лягушка", "frog", "dots", ("completed", 12)),
 ]
 
 SKIN_IDS = [s[0] for s in SKINS]
 WHAT = {"attempts": "Сделай {n} попыток", "completed": "Пройди уровней: {n}"}
+FORMS = ["cube", "ship", "ball", "wave", "ufo"]
+
+# Скины остальных форм: (id, название, условие открытия). Рисунки — в ui/form_art.py.
+# Каждый список начинается с классического варианта, он открыт всегда.
+FORM_SKINS = {
+    "ship": [
+        ("ship_classic", "Классика", None),
+        ("ship_rocket", "Ракета", None),
+        ("ship_jet", "Истребитель", None),
+        ("ship_paper", "Бумажный", None),
+        ("ship_boat", "Катер", ("attempts", 15)),
+        ("ship_bird", "Птица", ("attempts", 40)),
+        ("ship_shark", "Акула", ("attempts", 80)),
+        ("ship_manta", "Скат", ("attempts", 120)),
+        ("ship_bee", "Пчела", ("completed", 1)),
+        ("ship_tank", "Танк", ("completed", 3)),
+        ("ship_star", "Звездолёт", ("completed", 6)),
+        ("ship_dragon", "Дракон", ("completed", 9)),
+    ],
+    "ball": [
+        ("ball_classic", "Классика", None),
+        ("ball_wheel", "Колесо", None),
+        ("ball_beach", "Мячик", None),
+        ("ball_smile", "Колобок", None),
+        ("ball_eye", "Глаз", ("attempts", 20)),
+        ("ball_gear", "Шестерня", ("attempts", 60)),
+        ("ball_spiral", "Спираль", ("attempts", 100)),
+        ("ball_planet", "Планета", ("completed", 2)),
+        ("ball_star", "Звезда", ("completed", 4)),
+        ("ball_yin", "Две половинки", ("completed", 8)),
+    ],
+    "wave": [
+        ("wave_classic", "Классика", None),
+        ("wave_arrow", "Стрела", None),
+        ("wave_plane", "Самолётик", None),
+        ("wave_diamond", "Ромб", None),
+        ("wave_fish", "Рыбка", ("attempts", 30)),
+        ("wave_bolt", "Молния", ("attempts", 90)),
+        ("wave_comet", "Комета", ("completed", 1)),
+        ("wave_rocket", "Ракетка", ("completed", 3)),
+        ("wave_swallow", "Ласточка", ("completed", 5)),
+        ("wave_blade", "Полумесяц", ("completed", 9)),
+    ],
+    "ufo": [
+        ("ufo_classic", "Классика", None),
+        ("ufo_disc", "Диск", None),
+        ("ufo_bell", "Колокол", None),
+        ("ufo_orb", "Пузырь", None),
+        ("ufo_drone", "Дрон", ("attempts", 25)),
+        ("ufo_eye", "Глазастик", ("attempts", 70)),
+        ("ufo_crab", "Краб", ("completed", 2)),
+        ("ufo_jelly", "Медуза", ("completed", 4)),
+        ("ufo_lamp", "Лампа", ("completed", 6)),
+        ("ufo_crown", "Корона", ("completed", 12)),
+    ],
+}
 
 BLACK = (0, 0, 0, 255)
 WHITE = (255, 255, 255, 255)
 
 
 # --- выбор игрока ---
+
+def items(form="cube"):
+    """Скины формы как (id, название, условие открытия)."""
+    if form == "cube":
+        return [(s[0], s[1], s[4]) for s in SKINS]
+    return FORM_SKINS.get(form, [])
+
+
+def ids(form="cube"):
+    return [i[0] for i in items(form)]
+
+
+def setting_key(form):
+    return "skin" if form == "cube" else "skin_" + form
+
 
 def stats():
     return settings.values.setdefault("stats", {"attempts": 0, "completed": 0})
@@ -70,35 +153,59 @@ def skin_info(skin_id):
     return SKINS[0]
 
 
+def form_of(skin_id):
+    for form in FORMS:
+        if skin_id in ids(form):
+            return form
+    return "cube"
+
+
+def rule_of(skin_id):
+    for form in FORMS:
+        for i in items(form):
+            if i[0] == skin_id:
+                return i[2]
+    return None
+
+
+def name_of(skin_id):
+    for form in FORMS:
+        for i in items(form):
+            if i[0] == skin_id:
+                return i[1]
+    return ""
+
+
 def is_open(skin_id):
-    rule = skin_info(skin_id)[4]
+    rule = rule_of(skin_id)
     if rule is None:
         return True
     return stats().get(rule[0], 0) >= rule[1]
 
 
 def lock_text(skin_id):
-    rule = skin_info(skin_id)[4]
+    rule = rule_of(skin_id)
     if rule is None:
         return ""
     have = stats().get(rule[0], 0)
     return WHAT[rule[0]].format(n=rule[1]) + "  (" + str(min(have, rule[1])) + "/" + str(rule[1]) + ")"
 
 
-def current():
-    """(id скина, цвет 1, цвет 2) с учётом того, что скин мог оказаться закрыт."""
+def current(form="cube"):
+    """(id скина формы, цвет 1, цвет 2) с учётом того, что скин мог оказаться закрыт."""
     v = settings.values
-    skin_id = v.get("skin", "classic")
-    if skin_id not in SKIN_IDS or not is_open(skin_id):
-        skin_id = "classic"
+    known = ids(form) or ids("cube")
+    skin_id = v.get(setting_key(form), known[0])
+    if skin_id not in known or not is_open(skin_id):
+        skin_id = known[0]
     c1 = COLORS[v.get("color1", 0) % len(COLORS)]
     c2 = COLORS[v.get("color2", 1) % len(COLORS)]
     return skin_id, c1, c2
 
 
-def choose(skin_id=None, color1=None, color2=None):
+def choose(skin_id=None, color1=None, color2=None, form=None):
     if skin_id is not None:
-        settings.values["skin"] = skin_id
+        settings.values[setting_key(form or form_of(skin_id))] = skin_id
     if color1 is not None:
         settings.values["color1"] = color1
     if color2 is not None:
@@ -160,6 +267,55 @@ def _pattern(d, box, kind, c2):
         for i in range(-4, 5):
             x0 = l + i * step
             d.polygon([(x0, b), (x0 + step * 0.5, b), (x0 + step * 0.5 + n, t), (x0 + n, t)], fill=c)
+    elif kind == "diamond":
+        cx, cy, k = (l + r) / 2, (t + b) / 2, n * 0.4
+        d.polygon([(cx, cy - k), (cx + k, cy), (cx, cy + k), (cx - k, cy)], fill=c, outline=BLACK,
+                  width=max(2, int(n * 0.03)))
+    elif kind == "target":
+        for q, w in ((0.08, 0.07), (0.24, 0.05)):
+            d.rectangle([l + n * q, t + n * q, r - n * q, b - n * q], outline=c, width=max(2, int(n * w)))
+    elif kind == "bricks":
+        lw_ = max(2, int(n * 0.035))
+        for i in range(1, 4):
+            y = t + n * i / 4
+            d.line([l, y, r, y], fill=c, width=lw_)
+        for row in range(4):
+            off = 0.25 if row % 2 else 0.5
+            for x in (off, off + 0.5):
+                if x < 1:
+                    d.line([l + n * x, t + n * row / 4, l + n * x, t + n * (row + 1) / 4], fill=c, width=lw_)
+    elif kind == "circuit":
+        lw_ = max(2, int(n * 0.04))
+        traces = [[(0.0, 0.2), (0.25, 0.2), (0.35, 0.1)], [(1.0, 0.85), (0.7, 0.85), (0.6, 0.95)],
+                  [(0.0, 0.88), (0.18, 0.88), (0.18, 1.0)], [(0.82, 0.0), (0.82, 0.14), (1.0, 0.14)]]
+        for tr in traces:
+            pts = [(l + n * x, t + n * y) for x, y in tr]
+            d.line(pts, fill=c, width=lw_)
+            ex, ey = pts[-1]
+            k = n * 0.045
+            d.ellipse([ex - k, ey - k, ex + k, ey + k], fill=c, outline=BLACK)
+    elif kind == "zigzag":
+        pts = [(l, t + n * 0.86)]
+        for i in range(9):
+            pts.append((l + n * i / 8, t + n * (0.76 if i % 2 else 0.88)))
+        pts += [(r, b), (l, b)]
+        d.polygon(pts, fill=c)
+    elif kind == "cross":
+        k = n * 0.16
+        cx, cy = (l + r) / 2, (t + b) / 2
+        d.rectangle([cx - k, t, cx + k, b], fill=c)
+        d.rectangle([l, cy - k, r, cy + k], fill=c)
+    elif kind == "halves":
+        d.rectangle([l, t, (l + r) / 2, b], fill=c)
+        d.line([(l + r) / 2, t, (l + r) / 2, b], fill=BLACK, width=max(2, int(n * 0.03)))
+    elif kind == "grid":
+        k = n * 0.07
+        for fx_ in (0.14, 0.5, 0.86):
+            for fy in (0.14, 0.86):
+                d.rectangle([l + n * fx_ - k, t + n * fy - k, l + n * fx_ + k, t + n * fy + k], fill=c)
+        for fy in (0.5,):
+            for fx_ in (0.14, 0.86):
+                d.rectangle([l + n * fx_ - k, t + n * fy - k, l + n * fx_ + k, t + n * fy + k], fill=c)
     elif kind == "corners":
         k = n * 0.24
         for cx, cy in ((l, t), (r - k, t), (l, b - k), (r - k, b - k)):
@@ -347,6 +503,39 @@ def _face(d, box, face, c2):
             x0 = l + n * (0.24 + i * 0.105)
             d.polygon([(x0, my - n * 0.06), (x0 + n * 0.09, my - n * 0.06), (x0 + n * 0.045, my + n * 0.03)],
                       fill=WHITE)
+    elif face == "sly":
+        k = n * 0.1
+        for ex in (ex1, ex2):
+            d.chord([ex - k, ey - k, ex + k, ey + k], 0, 180, fill=BLACK)
+            d.line([ex - k * 1.2, ey, ex + k * 1.2, ey - k * 0.25], fill=BLACK, width=lw)
+        d.arc([l + n * 0.4, t + n * 0.52, l + n * 0.74, t + n * 0.76], 10, 120, fill=BLACK, width=lw)
+    elif face == "sad":
+        k = n * 0.085
+        for ex in (ex1, ex2):
+            d.ellipse([ex - k, ey - k, ex + k, ey + k], fill=BLACK)
+        d.arc([l + n * 0.3, my - n * 0.02, l + n * 0.7, my + n * 0.22], 200, 340, fill=BLACK, width=lw)
+        tx, ty = ex2 + n * 0.02, ey + n * 0.12
+        d.polygon([(tx, ty - n * 0.06), (tx - n * 0.04, ty + n * 0.02), (tx + n * 0.04, ty + n * 0.02)],
+                  fill=(120, 200, 255, 255))
+        d.ellipse([tx - n * 0.04, ty - n * 0.01, tx + n * 0.04, ty + n * 0.07], fill=(120, 200, 255, 255))
+    elif face == "bear":
+        for cx in (l + n * 0.12, r - n * 0.12):
+            d.ellipse([cx - n * 0.12, t - n * 0.0, cx + n * 0.12, t + n * 0.24], fill=BLACK)
+            d.ellipse([cx - n * 0.06, t + n * 0.06, cx + n * 0.06, t + n * 0.18], fill=c2 + (255,))
+        k = n * 0.07
+        for ex in (ex1, ex2):
+            d.ellipse([ex - k, ey - k, ex + k, ey + k], fill=BLACK)
+        cx = l + n / 2
+        d.ellipse([cx - n * 0.18, my - n * 0.14, cx + n * 0.18, my + n * 0.12], fill=(255, 235, 210, 255),
+                  outline=BLACK, width=max(2, lw // 2))
+        d.ellipse([cx - n * 0.06, my - n * 0.1, cx + n * 0.06, my - n * 0.02], fill=BLACK)
+        d.line([cx, my - n * 0.02, cx, my + n * 0.05], fill=BLACK, width=max(2, lw // 2))
+    elif face == "frog":
+        for ex in (ex1, ex2):
+            _eye(d, ex, t + n * 0.24, n * 0.15)
+        d.arc([l + n * 0.14, t + n * 0.4, r - n * 0.14, t + n * 0.82], 20, 160, fill=BLACK, width=lw)
+        for x in (l + n * 0.42, l + n * 0.58):
+            d.ellipse([x - n * 0.025, t + n * 0.5, x + n * 0.025, t + n * 0.55], fill=BLACK)
     elif face == "king":
         cx = l + n / 2
         crown = [(l + n * 0.22, t + n * 0.24), (l + n * 0.22, t + n * 0.04), (l + n * 0.36, t + n * 0.15),
@@ -376,12 +565,11 @@ def _outlined(d, points, fill, n):
     d.polygon(points, fill=fill + (255,), outline=BLACK, width=max(3, int(n * 0.045)))
 
 
-def form_image(form, skin_id, c1, c2, n=128):
-    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
+def _classic(form, d, n, c1, c2, rider):
+    """Первые, классические рисунки форм."""
     if form == "ship":
         _outlined(d, [(n * 0.04, n * 0.6), (n * 0.16, n * 0.34), (n * 0.3, n * 0.62)], _darker(c1, 0.75), n)
-        _cube(d, (n * 0.3, n * 0.2, n * 0.68, n * 0.58), skin_id, c1, c2)
+        rider((n * 0.3, n * 0.2, n * 0.68, n * 0.58))
         body = [(n * 0.03, n * 0.6), (n * 0.72, n * 0.56), (n * 0.98, n * 0.7), (n * 0.76, n * 0.9),
                 (n * 0.12, n * 0.9)]
         _outlined(d, body, c1, n)
@@ -406,7 +594,7 @@ def form_image(form, skin_id, c1, c2, n=128):
     elif form == "ufo":
         dome = [n * 0.24, n * 0.08, n * 0.76, n * 0.62]
         d.pieslice(dome, 180, 360, fill=(190, 240, 255, 200), outline=BLACK, width=max(3, int(n * 0.04)))
-        _cube(d, (n * 0.37, n * 0.2, n * 0.63, n * 0.46), skin_id, c1, c2)
+        rider((n * 0.37, n * 0.2, n * 0.63, n * 0.46))
         d.ellipse([n * 0.02, n * 0.4, n * 0.98, n * 0.78], fill=c1 + (255,), outline=BLACK,
                   width=max(3, int(n * 0.045)))
         d.rectangle([n * 0.12, n * 0.56, n * 0.88, n * 0.62], fill=_darker(c1, 0.7))
@@ -414,16 +602,38 @@ def form_image(form, skin_id, c1, c2, n=128):
             cx = n * (0.2 + i * 0.15)
             k = n * 0.04
             d.ellipse([cx - k, n * 0.59 - k, cx + k, n * 0.59 + k], fill=c2 + (255,), outline=BLACK)
+
+
+def form_image(form, design, c1, c2, rider_id="classic", n=128):
+    """Картинка формы: design — скин этой формы, rider_id — скин кубика, который сидит в корабле и НЛО."""
+    from ui import form_art
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    def rider(box):
+        _cube(d, box, rider_id, c1, c2)
+
+    if form == "cube":
+        _cube(d, (0, 0, n - 1, n - 1), design, c1, c2)
+    elif design.endswith("_classic") or design not in form_art.DRAW:
+        _classic(form, d, n, c1, c2, rider)
     else:
-        _cube(d, (0, 0, n - 1, n - 1), skin_id, c1, c2)
+        form_art.DRAW[design](d, n, c1, c2, rider)
     return img
 
 
-def form_texture(form, skin_id=None, c1=None, c2=None):
-    if skin_id is None or c1 is None or c2 is None:
-        cur = current()
-        skin_id = skin_id or cur[0]
-        c1 = c1 or cur[1]
-        c2 = c2 or cur[2]
-    key = ("form", form, skin_id, tuple(c1[:3]), tuple(c2[:3]))
-    return fx.textures.get(key, lambda: fx.make_texture(form_image(form, skin_id, tuple(c1[:3]), tuple(c2[:3])), key))
+def form_texture(form, skin_id=None, c1=None, c2=None, rider_id=None):
+    """Готовая картинка формы. Без аргументов — выбранный игроком скин этой формы и его цвета."""
+    cur = current(form)
+    skin_id = skin_id or cur[0]
+    c1 = tuple((c1 or cur[1])[:3])
+    c2 = tuple((c2 or cur[2])[:3])
+    if form == "cube":
+        rider_id = skin_id
+    else:
+        rider_id = rider_id or current("cube")[0]
+        if skin_id in SKIN_IDS:
+            # старый вызов: передали скин кубика — значит, рисуем выбранный скин формы с этим пилотом
+            rider_id, skin_id = skin_id, cur[0]
+    key = ("form", form, skin_id, rider_id, c1, c2)
+    return fx.textures.get(key, lambda: fx.make_texture(form_image(form, skin_id, c1, c2, rider_id), key))
