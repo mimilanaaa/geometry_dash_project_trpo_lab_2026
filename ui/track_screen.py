@@ -8,6 +8,7 @@ from ui import theme
 from ui import settings
 from ui import fx
 from ui import library
+from ui import records
 from ui import sounds
 from ui.widgets import Button, Menu, header, hint, chip, chip_width
 
@@ -388,11 +389,13 @@ class TrackLoadView(arcade.View):
             else:
                 info = DIFFICULTY_NAMES[self.difficulty] + "  ·  без музыки: нет файла " + self.track.audio
             fx.text(info, cx, pb + ph - 80, t["text_soft"], 12, theme.FONT, bold=True, anchor_x="center")
-            sw = (pw - 60 - 3 * 14) / 4
+            sw = (pw - 60 - 4 * 14) / 5
+            rec = records.get(level)
             stats = [("ТЕМП", str(round(r["bpm"])), t["accent"]),
-                     ("ДЛИТЕЛЬНОСТЬ", format_time(r["duration"]), t["text"]),
+                     ("ДЛИНА", format_time(r["duration"]), t["text"]),
                      ("ПРЕПЯТСТВИЙ", str(len(level.obstacles)), t["accent2"]),
-                     ("ПОРТАЛОВ", str(len(level.portals)), t["good"])]
+                     ("ПОРТАЛОВ", str(len(level.portals)), t["good"]),
+                     ("РЕКОРД", str(rec["best"]) + "%", (255, 210, 40) if rec["best"] >= 100 else t["text"])]
             for i, (label, value, color) in enumerate(stats):
                 self.draw_stat(pl + 30 + i * (sw + 14), cy - 70, sw, label, value, color, 0.05 + i * 0.07)
             self.draw_wave(cx, pb + 46, pw - 120, 0.35)
@@ -409,7 +412,7 @@ class TrackLoadView(arcade.View):
                     width=600, multiline=True, align="center")
 
         self.menu.draw(self.time)
-        hint(self, "1 2 3 — сложность   S — сохранить   Esc — назад")
+        hint(self, "1 2 3 — сложность   " + ("S — сохранить   " if self.track is None else "") + "Esc — назад")
 
     def on_mouse_motion(self, x, y, dx, dy):
         self.mouse = (x, y)
