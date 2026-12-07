@@ -28,8 +28,9 @@ class SkinsView(arcade.View):
         self.on_back = on_back
         self.time = 0.0
         self.form = "cube"
-        skin_id = skins.current()[0]
-        self.index = skins.SKIN_IDS.index(skin_id)
+        # у каждой формы свой список скинов и своя позиция выбора
+        self.indices = {f: skins.ids(f).index(skins.current(f)[0]) for f in skins.FORMS}
+        self.index = self.indices["cube"]
         self.page = self.index // PER_PAGE
         self.hover = -1
         self.message = ""
@@ -39,8 +40,19 @@ class SkinsView(arcade.View):
         self.next = Button("", w=50, h=50, style="round", action=lambda: self.turn(1), icon="next", sub="-")
         self.menu = Menu([self.back, self.prev, self.next])
 
+    def list(self):
+        return skins.items(self.form)
+
+    def set_form(self, form):
+        self.indices[self.form] = self.index
+        self.form = form
+        self.index = self.indices.get(form, 0)
+        self.page = self.index // PER_PAGE
+        self.hover = -1
+        sounds.play("tick")
+
     def pages(self):
-        return (len(skins.SKINS) + PER_PAGE - 1) // PER_PAGE
+        return (len(self.list()) + PER_PAGE - 1) // PER_PAGE
 
     def turn(self, step):
         self.page = (self.page + step) % self.pages()
@@ -88,7 +100,7 @@ class SkinsView(arcade.View):
 
     def slot_skin(self, slot):
         i = self.page * PER_PAGE + slot
-        return i if i < len(skins.SKINS) else -1
+        return i if i < len(self.list()) else -1
 
     # --- обновление и ввод ---
 
@@ -120,8 +132,8 @@ class SkinsView(arcade.View):
         for i, form in enumerate(theme.FORM_ORDER):
             tx, ty = self.tab_center(i)
             if math.hypot(x - tx, y - ty) <= 30:
-                self.form = form
-                sounds.play("tick")
+                if form != self.form:
+                    self.set_form(form)
                 return
         for row in range(2):
             for i in range(len(skins.COLORS)):
@@ -136,9 +148,9 @@ class SkinsView(arcade.View):
 
     def pick(self, i):
         self.index = i
-        skin_id = skins.SKINS[i][0]
+        skin_id = self.list()[i][0]
         if skins.is_open(skin_id):
-            skins.choose(skin_id=skin_id)
+            skins.choose(skin_id=skin_id, form=self.form)
             self.message = ""
             sounds.play("select")
         else:
@@ -151,15 +163,14 @@ class SkinsView(arcade.View):
             self.on_back()
         elif key in (arcade.key.LEFT, arcade.key.RIGHT, arcade.key.UP, arcade.key.DOWN):
             step = {arcade.key.LEFT: -1, arcade.key.RIGHT: 1, arcade.key.UP: -COLUMNS, arcade.key.DOWN: COLUMNS}[key]
-            self.index = (self.index + step) % len(skins.SKINS)
+            self.index = (self.index + step) % len(self.list())
             self.page = self.index // PER_PAGE
             sounds.play("tick", 0.6)
         elif key in (arcade.key.ENTER, arcade.key.SPACE):
             self.pick(self.index)
         elif key == arcade.key.TAB:
             i = theme.FORM_ORDER.index(self.form)
-            self.form = theme.FORM_ORDER[(i + 1) % len(theme.FORM_ORDER)]
-            sounds.play("tick")
+            self.set_form(theme.FORM_ORDER[(i + 1) % len(theme.FORM_ORDER)])
 
     # --- рисование ---
 
@@ -182,8 +193,8 @@ class SkinsView(arcade.View):
     def draw_preview(self):
         w = self.window.width
         h = self.window.height
-        skin_id, c1, c2 = skins.current()
-        info = skins.SKINS[self.index]
+        skin_id, c1, c2 = skins.current(self.form)
+        info = self.list()[self.index]
         shown = info[0] if skins.is_open(info[0]) else skin_id
         cy = h - 140
         bob = math.sin(self.time * 2) * 3
@@ -209,6 +220,10 @@ class SkinsView(arcade.View):
         x0 = self.window.width / 2 - 330
         y = self.tab_center(0)[1] - 40
         arcade.draw_lrbt_rectangle_filled(x0, x0 + 660, y, y + 2, (255, 255, 255, 120))
+        opened = sum(1 for i in self.list() if skins.is_open(i[0]))
+        fx.label("открыто " + str(opened) + " из " + str(len(self.list())), x0 + 660, y + 12, 11,
+                 anchor_x="right", font=theme.FONT, stroke=2)
+        fx.label(theme.FORM_NAMES[self.form].upper(), x0, y + 12, 13)
 
     def static_texture(self):
         """Неподвижная часть экрана (подложка сетки, клетки, ряды цветов) одной картинкой —
@@ -244,17 +259,19 @@ class SkinsView(arcade.View):
     def draw_grid(self):
         gl, gb, gw, gh = self.grid_rect()
         arcade.draw_texture_rect(self.static_texture(), arcade.LBWH(0, 0, self.window.width, self.window.height))
-        skin_id, c1, c2 = skins.current()
+        skin_id, c1, c2 = skins.current(self.form)
+        items = self.list()
+        grow = 1.15 if self.form in ("ship", "ufo") else 1.0
         for slot in range(PER_PAGE):
             i = self.slot_skin(slot)
             if i < 0:
                 continue
             x, y = self.cell_center(slot)
-            sid = skins.SKINS[i][0]
+            sid = items[i][0]
             opened = skins.is_open(sid)
             hv = 1.0 if slot == self.hover else 0.0
-            s = CELL - 14 + 6 * hv
-            tex = skins.form_texture("cube", sid, c1, c2)
+            s = min(CELL - 4, (CELL - 14 + 6 * hv) * grow)
+            tex = skins.form_texture(self.form, sid, c1, c2)
             arcade.draw_texture_rect(tex, arcade.LBWH(x - s / 2, y - s / 2, s, s), alpha=255 if opened else 80)
             if not opened:
                 k = 36
