@@ -194,3 +194,124 @@ def ship_star(d, n, c1, c2, rider):
     poly(d, n, [(0.12, 0.6), (0.76, 0.56), (0.99, 0.72), (0.76, 0.88), (0.12, 0.86)], c1)
     poly(d, n, [(0.3, 0.72), (0.66, 0.72), (0.44, 0.97), (0.26, 0.97)], darker(c2, 0.85))
     oval(d, n, (0.78, 0.67, 0.88, 0.77), lighter(c2, 0.6), 0.02)
+
+
+# --- шары ---
+
+def ball_base(d, n, fill):
+    k = lw(n, 0.05)
+    d.ellipse([2, 2, n - 3, n - 3], fill=BLACK)
+    d.ellipse([k, k, n - k - 1, n - k - 1], fill=tuple(fill[:3]) + (255,))
+    return k
+
+
+def ball_rim(d, n):
+    d.ellipse([2, 2, n - 3, n - 3], outline=BLACK, width=lw(n, 0.05))
+
+
+@design("ball_wheel")
+def ball_wheel(d, n, c1, c2, rider):
+    import math
+    k = ball_base(d, n, c1)
+    oval(d, n, (0.16, 0.16, 0.84, 0.84), c2, 0.04)
+    oval(d, n, (0.26, 0.26, 0.74, 0.74), c1, 0.04)
+    for i in range(6):
+        a = math.pi * i / 3
+        d.line([n / 2, n / 2, n / 2 + math.cos(a) * n * 0.37, n / 2 + math.sin(a) * n * 0.37], fill=BLACK,
+               width=lw(n, 0.05))
+    oval(d, n, (0.42, 0.42, 0.58, 0.58), lighter(c2, 0.3), 0.04)
+
+
+@design("ball_eye")
+def ball_eye(d, n, c1, c2, rider):
+    ball_base(d, n, c1)
+    oval(d, n, (0.18, 0.18, 0.82, 0.82), (255, 255, 255), 0.04)
+    oval(d, n, (0.33, 0.33, 0.67, 0.67), c2, 0.03)
+    oval(d, n, (0.42, 0.42, 0.58, 0.58), (0, 0, 0), 0.01)
+    d.ellipse([0.5 * n, 0.4 * n, 0.56 * n, 0.46 * n], fill=WHITE)
+
+
+@design("ball_planet")
+def ball_planet(d, n, c1, c2, rider):
+    ring = [0.02 * n, 0.38 * n, 0.98 * n, 0.66 * n]
+    d.arc(ring, 180, 360, fill=BLACK, width=lw(n, 0.1))
+    d.arc(ring, 180, 360, fill=tuple(c2) + (255,), width=lw(n, 0.05))
+    oval(d, n, (0.16, 0.16, 0.84, 0.84), c1, 0.05)
+    d.chord([0.2 * n, 0.2 * n, 0.8 * n, 0.8 * n], 200, 250, fill=tuple(lighter(c1, 0.4)) + (255,))
+    d.arc(ring, 0, 180, fill=BLACK, width=lw(n, 0.1))
+    d.arc(ring, 0, 180, fill=tuple(c2) + (255,), width=lw(n, 0.05))
+
+
+@design("ball_beach")
+def ball_beach(d, n, c1, c2, rider):
+    k = ball_base(d, n, c1)
+    box = [k, k, n - k - 1, n - k - 1]
+    for i in range(6):
+        d.pieslice(box, i * 60, i * 60 + 60, fill=tuple(c2 if i % 2 else c1) + (255,), outline=BLACK,
+                   width=lw(n, 0.025))
+    oval(d, n, (0.4, 0.4, 0.6, 0.6), (255, 255, 255), 0.03)
+    ball_rim(d, n)
+
+
+@design("ball_gear")
+def ball_gear(d, n, c1, c2, rider):
+    import math
+    pts = []
+    for i in range(24):
+        a = math.tau * i / 24
+        r = 0.48 if i % 2 == 0 else 0.4
+        pts.append((0.5 + math.cos(a) * r, 0.5 + math.sin(a) * r))
+    poly(d, n, pts, c1)
+    oval(d, n, (0.24, 0.24, 0.76, 0.76), c2, 0.04)
+    oval(d, n, (0.38, 0.38, 0.62, 0.62), darker(c1, 0.5), 0.04)
+
+
+@design("ball_yin")
+def ball_yin(d, n, c1, c2, rider):
+    k = ball_base(d, n, c1)
+    box = [k, k, n - k - 1, n - k - 1]
+    d.pieslice(box, 90, 270, fill=tuple(c2) + (255,))
+    r = (n - 2 * k) / 4
+    d.ellipse([n / 2 - r, k, n / 2 + r, n / 2], fill=tuple(c2) + (255,))
+    d.ellipse([n / 2 - r, n / 2, n / 2 + r, n - k], fill=tuple(c1) + (255,))
+    q = r * 0.35
+    d.ellipse([n / 2 - q, k + r - q, n / 2 + q, k + r + q], fill=tuple(c1) + (255,), outline=BLACK)
+    d.ellipse([n / 2 - q, n - k - r - q, n / 2 + q, n - k - r + q], fill=tuple(c2) + (255,), outline=BLACK)
+    ball_rim(d, n)
+
+
+@design("ball_star")
+def ball_star(d, n, c1, c2, rider):
+    import math
+    ball_base(d, n, c1)
+    pts = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5
+        r = 0.36 if i % 2 == 0 else 0.16
+        pts.append((0.5 + math.cos(a) * r, 0.52 + math.sin(a) * r))
+    poly(d, n, pts, c2)
+
+
+@design("ball_spiral")
+def ball_spiral(d, n, c1, c2, rider):
+    import math
+    ball_base(d, n, c1)
+    pts = []
+    for i in range(80):
+        a = i * 0.16
+        r = 0.02 + i * 0.0048
+        pts.append((n * (0.5 + math.cos(a) * r), n * (0.5 + math.sin(a) * r)))
+    d.line(pts, fill=BLACK, width=lw(n, 0.11), joint="curve")
+    d.line(pts, fill=tuple(c2) + (255,), width=lw(n, 0.06), joint="curve")
+    ball_rim(d, n)
+
+
+@design("ball_smile")
+def ball_smile(d, n, c1, c2, rider):
+    ball_base(d, n, c1)
+    for x in (0.36, 0.64):
+        d.ellipse([(x - 0.06) * n, 0.32 * n, (x + 0.06) * n, 0.46 * n], fill=BLACK)
+        d.ellipse([(x - 0.01) * n, 0.34 * n, (x + 0.03) * n, 0.38 * n], fill=WHITE)
+    for x in (0.24, 0.76):
+        d.ellipse([(x - 0.07) * n, 0.52 * n, (x + 0.07) * n, 0.6 * n], fill=tuple(lighter(c2, 0.3)) + (255,))
+    d.arc([0.28 * n, 0.4 * n, 0.72 * n, 0.76 * n], 20, 160, fill=BLACK, width=lw(n, 0.06))
