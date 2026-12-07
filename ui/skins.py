@@ -26,6 +26,8 @@ SKINS = [
     ("angry", "Злюка", "angry", "inner", None),
     ("happy", "Радость", "happy", "dots", None),
     ("pixel", "Пиксель", "pixel", "checker", None),
+    ("diamond", "Ромб", "smile", "diamond", None),
+    ("target", "Мишень", "wow", "target", None),
     ("sleepy", "Соня", "sleepy", "plain", ("attempts", 10)),
     ("robot", "Робот", "robot", "frame", ("attempts", 25)),
     ("cat", "Котик", "cat", "inner", ("attempts", 50)),
@@ -42,6 +44,16 @@ SKINS = [
     ("skull", "Череп", "skull", "corners", ("completed", 7)),
     ("teeth", "Оскал", "teeth", "split", ("completed", 10)),
     ("king", "Король", "king", "inner", ("completed", 15)),
+    ("bricks", "Кирпич", "angry", "bricks", ("attempts", 20)),
+    ("circuit", "Схема", "robot", "circuit", ("attempts", 35)),
+    ("zigzag", "Зигзаг", "happy", "zigzag", ("attempts", 60)),
+    ("cross", "Плюс", "cool", "cross", ("attempts", 90)),
+    ("halves", "Пополам", "wink", "halves", ("attempts", 125)),
+    ("grid", "Сетка", "pixel", "grid", ("attempts", 175)),
+    ("sly", "Хитрец", "sly", "split", ("attempts", 250)),
+    ("sad", "Грустный", "sad", "band", ("completed", 6)),
+    ("bear", "Мишка", "bear", "plain", ("completed", 8)),
+    ("frog", "Лягушка", "frog", "dots", ("completed", 12)),
 ]
 
 SKIN_IDS = [s[0] for s in SKINS]
@@ -255,6 +267,55 @@ def _pattern(d, box, kind, c2):
         for i in range(-4, 5):
             x0 = l + i * step
             d.polygon([(x0, b), (x0 + step * 0.5, b), (x0 + step * 0.5 + n, t), (x0 + n, t)], fill=c)
+    elif kind == "diamond":
+        cx, cy, k = (l + r) / 2, (t + b) / 2, n * 0.4
+        d.polygon([(cx, cy - k), (cx + k, cy), (cx, cy + k), (cx - k, cy)], fill=c, outline=BLACK,
+                  width=max(2, int(n * 0.03)))
+    elif kind == "target":
+        for q, w in ((0.08, 0.07), (0.24, 0.05)):
+            d.rectangle([l + n * q, t + n * q, r - n * q, b - n * q], outline=c, width=max(2, int(n * w)))
+    elif kind == "bricks":
+        lw_ = max(2, int(n * 0.035))
+        for i in range(1, 4):
+            y = t + n * i / 4
+            d.line([l, y, r, y], fill=c, width=lw_)
+        for row in range(4):
+            off = 0.25 if row % 2 else 0.5
+            for x in (off, off + 0.5):
+                if x < 1:
+                    d.line([l + n * x, t + n * row / 4, l + n * x, t + n * (row + 1) / 4], fill=c, width=lw_)
+    elif kind == "circuit":
+        lw_ = max(2, int(n * 0.04))
+        traces = [[(0.0, 0.2), (0.25, 0.2), (0.35, 0.1)], [(1.0, 0.85), (0.7, 0.85), (0.6, 0.95)],
+                  [(0.0, 0.88), (0.18, 0.88), (0.18, 1.0)], [(0.82, 0.0), (0.82, 0.14), (1.0, 0.14)]]
+        for tr in traces:
+            pts = [(l + n * x, t + n * y) for x, y in tr]
+            d.line(pts, fill=c, width=lw_)
+            ex, ey = pts[-1]
+            k = n * 0.045
+            d.ellipse([ex - k, ey - k, ex + k, ey + k], fill=c, outline=BLACK)
+    elif kind == "zigzag":
+        pts = [(l, t + n * 0.86)]
+        for i in range(9):
+            pts.append((l + n * i / 8, t + n * (0.76 if i % 2 else 0.88)))
+        pts += [(r, b), (l, b)]
+        d.polygon(pts, fill=c)
+    elif kind == "cross":
+        k = n * 0.16
+        cx, cy = (l + r) / 2, (t + b) / 2
+        d.rectangle([cx - k, t, cx + k, b], fill=c)
+        d.rectangle([l, cy - k, r, cy + k], fill=c)
+    elif kind == "halves":
+        d.rectangle([l, t, (l + r) / 2, b], fill=c)
+        d.line([(l + r) / 2, t, (l + r) / 2, b], fill=BLACK, width=max(2, int(n * 0.03)))
+    elif kind == "grid":
+        k = n * 0.07
+        for fx_ in (0.14, 0.5, 0.86):
+            for fy in (0.14, 0.86):
+                d.rectangle([l + n * fx_ - k, t + n * fy - k, l + n * fx_ + k, t + n * fy + k], fill=c)
+        for fy in (0.5,):
+            for fx_ in (0.14, 0.86):
+                d.rectangle([l + n * fx_ - k, t + n * fy - k, l + n * fx_ + k, t + n * fy + k], fill=c)
     elif kind == "corners":
         k = n * 0.24
         for cx, cy in ((l, t), (r - k, t), (l, b - k), (r - k, b - k)):
@@ -442,6 +503,39 @@ def _face(d, box, face, c2):
             x0 = l + n * (0.24 + i * 0.105)
             d.polygon([(x0, my - n * 0.06), (x0 + n * 0.09, my - n * 0.06), (x0 + n * 0.045, my + n * 0.03)],
                       fill=WHITE)
+    elif face == "sly":
+        k = n * 0.1
+        for ex in (ex1, ex2):
+            d.chord([ex - k, ey - k, ex + k, ey + k], 0, 180, fill=BLACK)
+            d.line([ex - k * 1.2, ey, ex + k * 1.2, ey - k * 0.25], fill=BLACK, width=lw)
+        d.arc([l + n * 0.4, t + n * 0.52, l + n * 0.74, t + n * 0.76], 10, 120, fill=BLACK, width=lw)
+    elif face == "sad":
+        k = n * 0.085
+        for ex in (ex1, ex2):
+            d.ellipse([ex - k, ey - k, ex + k, ey + k], fill=BLACK)
+        d.arc([l + n * 0.3, my - n * 0.02, l + n * 0.7, my + n * 0.22], 200, 340, fill=BLACK, width=lw)
+        tx, ty = ex2 + n * 0.02, ey + n * 0.12
+        d.polygon([(tx, ty - n * 0.06), (tx - n * 0.04, ty + n * 0.02), (tx + n * 0.04, ty + n * 0.02)],
+                  fill=(120, 200, 255, 255))
+        d.ellipse([tx - n * 0.04, ty - n * 0.01, tx + n * 0.04, ty + n * 0.07], fill=(120, 200, 255, 255))
+    elif face == "bear":
+        for cx in (l + n * 0.12, r - n * 0.12):
+            d.ellipse([cx - n * 0.12, t - n * 0.0, cx + n * 0.12, t + n * 0.24], fill=BLACK)
+            d.ellipse([cx - n * 0.06, t + n * 0.06, cx + n * 0.06, t + n * 0.18], fill=c2 + (255,))
+        k = n * 0.07
+        for ex in (ex1, ex2):
+            d.ellipse([ex - k, ey - k, ex + k, ey + k], fill=BLACK)
+        cx = l + n / 2
+        d.ellipse([cx - n * 0.18, my - n * 0.14, cx + n * 0.18, my + n * 0.12], fill=(255, 235, 210, 255),
+                  outline=BLACK, width=max(2, lw // 2))
+        d.ellipse([cx - n * 0.06, my - n * 0.1, cx + n * 0.06, my - n * 0.02], fill=BLACK)
+        d.line([cx, my - n * 0.02, cx, my + n * 0.05], fill=BLACK, width=max(2, lw // 2))
+    elif face == "frog":
+        for ex in (ex1, ex2):
+            _eye(d, ex, t + n * 0.24, n * 0.15)
+        d.arc([l + n * 0.14, t + n * 0.4, r - n * 0.14, t + n * 0.82], 20, 160, fill=BLACK, width=lw)
+        for x in (l + n * 0.42, l + n * 0.58):
+            d.ellipse([x - n * 0.025, t + n * 0.5, x + n * 0.025, t + n * 0.55], fill=BLACK)
     elif face == "king":
         cx = l + n / 2
         crown = [(l + n * 0.22, t + n * 0.24), (l + n * 0.22, t + n * 0.04), (l + n * 0.36, t + n * 0.15),
