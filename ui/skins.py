@@ -89,7 +89,18 @@ FORM_SKINS = {
         ("wave_swallow", "Ласточка", ("completed", 5)),
         ("wave_blade", "Полумесяц", ("completed", 9)),
     ],
-    "ufo": [("ufo_classic", "Классика", None)],
+    "ufo": [
+        ("ufo_classic", "Классика", None),
+        ("ufo_disc", "Диск", None),
+        ("ufo_bell", "Колокол", None),
+        ("ufo_orb", "Пузырь", None),
+        ("ufo_drone", "Дрон", ("attempts", 25)),
+        ("ufo_eye", "Глазастик", ("attempts", 70)),
+        ("ufo_crab", "Краб", ("completed", 2)),
+        ("ufo_jelly", "Медуза", ("completed", 4)),
+        ("ufo_lamp", "Лампа", ("completed", 6)),
+        ("ufo_crown", "Корона", ("completed", 12)),
+    ],
 }
 
 BLACK = (0, 0, 0, 255)

@@ -398,3 +398,129 @@ def wave_swallow(d, n, c1, c2, rider):
     poly(d, n, [(0.44, 0.46), (0.66, 0.46), (0.36, 0.12)], c2)
     poly(d, n, [(0.44, 0.54), (0.66, 0.54), (0.36, 0.88)], c2)
     oval(d, n, (0.8, 0.45, 0.86, 0.51), (255, 255, 255), 0.015)
+
+
+# --- НЛО (кубик-пилот под куполом) ---
+
+def dome(d, n, box, fill=GLASS):
+    d.pieslice([v * n for v in box], 180, 360, fill=fill, outline=BLACK, width=lw(n, 0.04))
+
+
+def lights(d, n, y, x0, x1, count, color):
+    for i in range(count):
+        x = x0 + (x1 - x0) * i / max(1, count - 1)
+        oval(d, n, (x - 0.035, y - 0.035, x + 0.035, y + 0.035), color, 0.02)
+
+
+@design("ufo_disc")
+def ufo_disc(d, n, c1, c2, rider):
+    dome(d, n, (0.32, 0.22, 0.68, 0.7))
+    rider((0.4 * n, 0.32 * n, 0.6 * n, 0.52 * n))
+    oval(d, n, (0.0, 0.46, 1.0, 0.7), c1)
+    d.ellipse([0.08 * n, 0.52 * n, 0.92 * n, 0.64 * n], outline=tuple(darker(c1)) + (255,), width=lw(n, 0.025))
+    lights(d, n, 0.58, 0.12, 0.88, 7, c2)
+
+
+@design("ufo_bell")
+def ufo_bell(d, n, c1, c2, rider):
+    d.line([0.5 * n, 0.04 * n, 0.5 * n, 0.2 * n], fill=BLACK, width=lw(n, 0.03))
+    oval(d, n, (0.44, 0.0, 0.56, 0.1), c2, 0.02)
+    poly(d, n, [(0.22, 0.6), (0.3, 0.26), (0.5, 0.16), (0.7, 0.26), (0.78, 0.6)], GLASS[:3])
+    d.polygon([(0.22 * n, 0.6 * n), (0.3 * n, 0.26 * n), (0.5 * n, 0.16 * n), (0.7 * n, 0.26 * n), (0.78 * n, 0.6 * n)],
+              fill=GLASS, outline=BLACK, width=lw(n, 0.04))
+    rider((0.37 * n, 0.3 * n, 0.63 * n, 0.56 * n))
+    rect(d, n, (0.06, 0.56, 0.94, 0.76), c1, 0.1)
+    lights(d, n, 0.66, 0.18, 0.82, 4, c2)
+
+
+@design("ufo_crab")
+def ufo_crab(d, n, c1, c2, rider):
+    for s in (-1, 1):
+        x = 0.5 + s * 0.3
+        d.line([x * n, 0.66 * n, (x + s * 0.1) * n, 0.92 * n], fill=BLACK, width=lw(n, 0.07))
+        d.line([x * n, 0.66 * n, (x + s * 0.1) * n, 0.92 * n], fill=tuple(c2) + (255,), width=lw(n, 0.035))
+        cx = 0.5 + s * 0.42
+        d.pieslice([(cx - 0.08) * n, 0.84 * n, (cx + 0.08) * n, 1.0 * n], 180 if s < 0 else 0,
+                   360 if s < 0 else 180, fill=tuple(c2) + (255,), outline=BLACK, width=lw(n, 0.03))
+    dome(d, n, (0.25, 0.12, 0.75, 0.66))
+    rider((0.37 * n, 0.24 * n, 0.63 * n, 0.5 * n))
+    oval(d, n, (0.04, 0.42, 0.96, 0.76), c1)
+    for x in (0.3, 0.7):
+        oval(d, n, (x - 0.05, 0.54, x + 0.05, 0.64), (255, 255, 255), 0.02)
+        d.ellipse([(x - 0.02) * n, 0.57 * n, (x + 0.02) * n, 0.61 * n], fill=BLACK)
+
+
+@design("ufo_jelly")
+def ufo_jelly(d, n, c1, c2, rider):
+    import math
+    for i in range(5):
+        x = 0.18 + i * 0.16
+        pts = [((x + math.sin(k * 0.9 + i) * 0.03) * n, (0.6 + k * 0.05) * n) for k in range(8)]
+        d.line(pts, fill=BLACK, width=lw(n, 0.06), joint="curve")
+        d.line(pts, fill=tuple(c2) + (255,), width=lw(n, 0.03), joint="curve")
+    jelly = (0.06, 0.06, 0.94, 0.86)
+    d.pieslice([v * n for v in jelly], 180, 360, fill=tuple(lighter(c1, 0.55)) + (150,), outline=BLACK, width=lw(n))
+    rider((0.37 * n, 0.22 * n, 0.63 * n, 0.48 * n))
+    for i in range(6):
+        x = 0.08 + i * 0.14
+        d.chord([x * n, 0.4 * n, (x + 0.14) * n, 0.54 * n], 0, 180, fill=tuple(c1) + (255,), outline=BLACK,
+                width=lw(n, 0.025))
+    d.line([0.07 * n, 0.46 * n, 0.93 * n, 0.46 * n], fill=BLACK, width=lw(n))
+
+
+@design("ufo_orb")
+def ufo_orb(d, n, c1, c2, rider):
+    d.ellipse([0.14 * n, 0.08 * n, 0.86 * n, 0.8 * n], fill=GLASS, outline=BLACK, width=lw(n))
+    rider((0.37 * n, 0.24 * n, 0.63 * n, 0.5 * n))
+    rect(d, n, (0.02, 0.5, 0.98, 0.64), c1, 0.07)
+    lights(d, n, 0.57, 0.16, 0.84, 5, c2)
+    oval(d, n, (0.4, 0.78, 0.6, 0.9), darker(c1), 0.03)
+
+
+@design("ufo_drone")
+def ufo_drone(d, n, c1, c2, rider):
+    for x in (0.16, 0.84):
+        d.line([0.5 * n, 0.58 * n, x * n, 0.34 * n], fill=BLACK, width=lw(n, 0.07))
+        d.line([0.5 * n, 0.58 * n, x * n, 0.34 * n], fill=tuple(darker(c1)) + (255,), width=lw(n, 0.035))
+        oval(d, n, (x - 0.15, 0.27, x + 0.15, 0.37), (220, 240, 255), 0.025)
+    rider((0.37 * n, 0.3 * n, 0.63 * n, 0.56 * n))
+    rect(d, n, (0.22, 0.52, 0.78, 0.74), c1, 0.06)
+    d.rectangle([0.3 * n, 0.6 * n, 0.7 * n, 0.66 * n], fill=tuple(c2) + (255,))
+    for x in (0.28, 0.72):
+        d.line([x * n, 0.74 * n, x * n, 0.86 * n], fill=BLACK, width=lw(n, 0.035))
+    d.line([0.2 * n, 0.86 * n, 0.36 * n, 0.86 * n], fill=BLACK, width=lw(n, 0.035))
+    d.line([0.64 * n, 0.86 * n, 0.8 * n, 0.86 * n], fill=BLACK, width=lw(n, 0.035))
+
+
+@design("ufo_eye")
+def ufo_eye(d, n, c1, c2, rider):
+    dome(d, n, (0.27, 0.1, 0.73, 0.62))
+    rider((0.38 * n, 0.22 * n, 0.62 * n, 0.46 * n))
+    oval(d, n, (0.02, 0.4, 0.98, 0.74), c1)
+    oval(d, n, (0.34, 0.6, 0.66, 0.92), (255, 255, 255))
+    oval(d, n, (0.43, 0.68, 0.57, 0.84), c2, 0.02)
+    d.ellipse([0.47 * n, 0.73 * n, 0.53 * n, 0.79 * n], fill=BLACK)
+
+
+@design("ufo_crown")
+def ufo_crown(d, n, c1, c2, rider):
+    dome(d, n, (0.28, 0.16, 0.72, 0.64))
+    rider((0.38 * n, 0.26 * n, 0.62 * n, 0.5 * n))
+    pts = [(0.04, 0.72), (0.04, 0.44), (0.18, 0.56), (0.3, 0.42), (0.42, 0.54), (0.5, 0.48), (0.58, 0.54),
+           (0.7, 0.42), (0.82, 0.56), (0.96, 0.44), (0.96, 0.72)]
+    poly(d, n, pts, c2)
+    rect(d, n, (0.02, 0.66, 0.98, 0.8), c1, 0.05)
+    for x in (0.2, 0.5, 0.8):
+        oval(d, n, (x - 0.04, 0.69, x + 0.04, 0.77), (255, 60, 90), 0.015)
+
+
+@design("ufo_lamp")
+def ufo_lamp(d, n, c1, c2, rider):
+    for i, x in enumerate((0.22, 0.5, 0.78)):
+        d.line([x * n, 0.84 * n, (x + (i - 1) * 0.08) * n, 0.98 * n], fill=tuple(lighter(c2, 0.4)) + (255,),
+               width=lw(n, 0.03))
+    d.ellipse([0.2 * n, 0.04 * n, 0.8 * n, 0.66 * n], fill=(255, 250, 200, 170), outline=BLACK, width=lw(n))
+    rider((0.37 * n, 0.2 * n, 0.63 * n, 0.46 * n))
+    rect(d, n, (0.28, 0.6, 0.72, 0.68), darker(c1), 0.02)
+    rect(d, n, (0.08, 0.66, 0.92, 0.86), c1, 0.1)
+    lights(d, n, 0.76, 0.22, 0.78, 3, c2)
