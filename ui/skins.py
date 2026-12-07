@@ -77,7 +77,18 @@ FORM_SKINS = {
         ("ball_star", "Звезда", ("completed", 4)),
         ("ball_yin", "Две половинки", ("completed", 8)),
     ],
-    "wave": [("wave_classic", "Классика", None)],
+    "wave": [
+        ("wave_classic", "Классика", None),
+        ("wave_arrow", "Стрела", None),
+        ("wave_plane", "Самолётик", None),
+        ("wave_diamond", "Ромб", None),
+        ("wave_fish", "Рыбка", ("attempts", 30)),
+        ("wave_bolt", "Молния", ("attempts", 90)),
+        ("wave_comet", "Комета", ("completed", 1)),
+        ("wave_rocket", "Ракетка", ("completed", 3)),
+        ("wave_swallow", "Ласточка", ("completed", 5)),
+        ("wave_blade", "Полумесяц", ("completed", 9)),
+    ],
     "ufo": [("ufo_classic", "Классика", None)],
 }
 

@@ -315,3 +315,86 @@ def ball_smile(d, n, c1, c2, rider):
     for x in (0.24, 0.76):
         d.ellipse([(x - 0.07) * n, 0.52 * n, (x + 0.07) * n, 0.6 * n], fill=tuple(lighter(c2, 0.3)) + (255,))
     d.arc([0.28 * n, 0.4 * n, 0.72 * n, 0.76 * n], 20, 160, fill=BLACK, width=lw(n, 0.06))
+
+
+# --- волны (смотрят вправо) ---
+
+@design("wave_arrow")
+def wave_arrow(d, n, c1, c2, rider):
+    poly(d, n, [(0.02, 0.3), (0.2, 0.42), (0.2, 0.58), (0.02, 0.7), (0.1, 0.5)], c2)
+    rect(d, n, (0.12, 0.44, 0.7, 0.56), c1, 0.02)
+    poly(d, n, [(0.6, 0.24), (0.98, 0.5), (0.6, 0.76), (0.68, 0.5)], c1)
+
+
+@design("wave_plane")
+def wave_plane(d, n, c1, c2, rider):
+    poly(d, n, [(0.02, 0.2), (0.98, 0.5), (0.02, 0.8), (0.22, 0.5)], c1)
+    poly(d, n, [(0.22, 0.5), (0.98, 0.5), (0.3, 0.7)], c2)
+    d.line([0.22 * n, 0.5 * n, 0.98 * n, 0.5 * n], fill=BLACK, width=lw(n, 0.025))
+
+
+@design("wave_fish")
+def wave_fish(d, n, c1, c2, rider):
+    poly(d, n, [(0.3, 0.5), (0.02, 0.22), (0.1, 0.5), (0.02, 0.78)], c2)
+    oval(d, n, (0.2, 0.26, 0.98, 0.74), c1)
+    d.arc([0.3 * n, 0.3 * n, 0.6 * n, 0.7 * n], 300, 60, fill=BLACK, width=lw(n, 0.03))
+    oval(d, n, (0.76, 0.38, 0.84, 0.46), (255, 255, 255), 0.02)
+    d.ellipse([0.79 * n, 0.4 * n, 0.83 * n, 0.44 * n], fill=BLACK)
+
+
+@design("wave_comet")
+def wave_comet(d, n, c1, c2, rider):
+    for y, length, h in ((0.36, 0.46, 0.1), (0.5, 0.6, 0.12), (0.64, 0.46, 0.1)):
+        d.polygon([((0.6 - length) * n, y * n), (0.62 * n, (y - h) * n), (0.62 * n, (y + h) * n)],
+                  fill=tuple(darker(c2, 0.75)) + (255,))
+        d.polygon([((0.66 - length) * n, y * n), (0.62 * n, (y - h * 0.5) * n), (0.62 * n, (y + h * 0.5) * n)],
+                  fill=tuple(c2) + (255,))
+    oval(d, n, (0.46, 0.26, 0.96, 0.74), c1)
+    d.chord([0.52 * n, 0.3 * n, 0.9 * n, 0.68 * n], 200, 280, fill=tuple(lighter(c1, 0.5)) + (255,))
+
+
+@design("wave_blade")
+def wave_blade(d, n, c1, c2, rider):
+    import math
+    outer, inner = [], []
+    for i in range(13):
+        a = -math.pi / 2 + math.pi * i / 12
+        outer.append((0.12 + math.cos(a) * 0.84, 0.5 + math.sin(a) * 0.42))
+        inner.append((0.12 + math.cos(a) * 0.5, 0.5 + math.sin(a) * 0.3))
+    poly(d, n, outer + inner[::-1], c1)
+    edge = []
+    for i in range(13):
+        a = -math.pi / 2 + math.pi * i / 12
+        edge.append((0.12 + math.cos(a) * 0.74, 0.5 + math.sin(a) * 0.37))
+    d.line([(x * n, y * n) for x, y in edge], fill=tuple(c2) + (255,), width=lw(n, 0.05), joint="curve")
+
+
+@design("wave_diamond")
+def wave_diamond(d, n, c1, c2, rider):
+    poly(d, n, [(0.02, 0.5), (0.5, 0.24), (0.98, 0.5), (0.5, 0.76)], c1)
+    poly(d, n, [(0.26, 0.5), (0.5, 0.38), (0.78, 0.5), (0.5, 0.62)], c2)
+
+
+@design("wave_bolt")
+def wave_bolt(d, n, c1, c2, rider):
+    poly(d, n, [(0.02, 0.36), (0.44, 0.36), (0.38, 0.24), (0.98, 0.52), (0.56, 0.62), (0.62, 0.76), (0.02, 0.5),
+                (0.4, 0.5)], c1)
+    d.line([0.12 * n, 0.43 * n, 0.5 * n, 0.43 * n, 0.8 * n, 0.53 * n], fill=tuple(c2) + (255,), width=lw(n, 0.04))
+
+
+@design("wave_rocket")
+def wave_rocket(d, n, c1, c2, rider):
+    flame(d, n, 0.14, 0.42, 0.58)
+    poly(d, n, [(0.2, 0.3), (0.32, 0.4), (0.32, 0.6), (0.2, 0.7)], c2)
+    rect(d, n, (0.2, 0.36, 0.78, 0.64), c1, 0.12)
+    poly(d, n, [(0.76, 0.37), (0.99, 0.5), (0.76, 0.63)], c2)
+    oval(d, n, (0.5, 0.43, 0.64, 0.57), lighter(c2, 0.6), 0.025)
+
+
+@design("wave_swallow")
+def wave_swallow(d, n, c1, c2, rider):
+    poly(d, n, [(0.36, 0.5), (0.02, 0.28), (0.18, 0.5), (0.02, 0.72)], darker(c1))
+    poly(d, n, [(0.3, 0.42), (0.8, 0.4), (0.99, 0.5), (0.8, 0.6), (0.3, 0.58)], c1)
+    poly(d, n, [(0.44, 0.46), (0.66, 0.46), (0.36, 0.12)], c2)
+    poly(d, n, [(0.44, 0.54), (0.66, 0.54), (0.36, 0.88)], c2)
+    oval(d, n, (0.8, 0.45, 0.86, 0.51), (255, 255, 255), 0.015)
