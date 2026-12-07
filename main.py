@@ -37,6 +37,8 @@ class App:
         # откуда уровень: сложность и вариант генерации нужны, чтобы его сохранить
         self.level_info = {"difficulty": "normal", "seed": 1, "prepared": True}
         self.form = "cube"
+        # режим практики: включается на экране выбора формы клавишей P
+        self.practice = False
         self.attempt = 1
         self.hud = Hud(WIDTH, HEIGHT)
         self.game = None
@@ -104,7 +106,11 @@ class App:
         self.hud.reset()
         if back is None:
             back = self.show_menu if self.demo else self.show_track
-        self.window.show_view(FormSelectView(self.form_chosen, back, self.form))
+        self.window.show_view(FormSelectView(self.form_chosen, back, self.form, practice=self.practice,
+                                             on_practice=self.set_practice))
+
+    def set_practice(self, value):
+        self.practice = value
 
     # --- сохранённые уровни ---
 
@@ -146,10 +152,11 @@ class App:
 
     def start_game(self):
         self.stop_game()
-        skins.add_stat("attempts")
+        if not self.practice:
+            skins.add_stat("attempts")
         self.game = GameView(self.level, self.form, self.track_path, self.attempt, self.hud,
                              on_pause=self.show_pause, on_death=self.restart,
-                             on_complete=self.show_complete)
+                             on_complete=self.show_complete, practice=self.practice)
         self.window.show_view(self.game)
 
     def stop_game(self):
@@ -160,7 +167,10 @@ class App:
         self.window.show_view(self.game)
 
     def restart(self):
-        # и после проигрыша, и из паузы новая попытка начинается сразу, без промежуточного окна
+        # и после проигрыша, и из паузы новая попытка начинается сразу, без промежуточного окна;
+        # в практике попытки считает сам забег: каждый возврат к точке — попытка
+        if self.game is not None:
+            self.attempt = self.game.attempt
         self.attempt += 1
         self.start_game()
 
@@ -170,9 +180,13 @@ class App:
                                         saved=self.is_saved()))
 
     def show_complete(self):
-        skins.add_stat("completed")
         name = self.track_title or self.level.name
-        self.window.show_view(CompleteView(name, self.attempt,
+        if self.practice:
+            # пройти уровень с контрольными точками — ещё не пройти: счётчик для скинов не растёт
+            name += " — практика"
+        else:
+            skins.add_stat("completed")
+        self.window.show_view(CompleteView(name, self.game.attempt,
                                            lambda: self.form_chosen(self.form), self.show_menu,
                                            on_save=self.save_current if self.can_save() else None,
                                            saved=self.is_saved()))

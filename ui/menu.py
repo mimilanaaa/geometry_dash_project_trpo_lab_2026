@@ -5,14 +5,20 @@ from ui import settings
 from ui import fx
 from ui import sounds
 from ui import form_view
-from ui.widgets import header, hint, chip
+from ui.widgets import header, hint, chip, chip_width
+
+PRACTICE_Y = 112
 
 
 class FormSelectView(arcade.View):
-    def __init__(self, on_choose, on_back=None, selected="cube"):
+    def __init__(self, on_choose, on_back=None, selected="cube", practice=None, on_practice=None):
         super().__init__()
         self.on_choose = on_choose
         self.on_back = on_back
+        # practice: None — переключателя нет (выбор формы из главного меню),
+        # иначе включён ли режим практики; on_practice узнаёт о каждом переключении
+        self.practice = practice
+        self.on_practice = on_practice
         self.forms = theme.FORM_ORDER
         self.index = self.forms.index(selected) if selected in self.forms else 0
         self.hover = [0.0] * len(self.forms)
@@ -90,11 +96,37 @@ class FormSelectView(arcade.View):
             else:
                 chip(cx - 30, b + 32, "СКОРО", t["text_soft"])
                 self.draw_lock(l + w - 30, b + h - 30)
+        if self.practice is not None:
+            l, _, _, _ = self.practice_rect()
+            chip(l, PRACTICE_Y, self.practice_label(), t["accent2"], self.practice)
         if self.message and self.time - self.message_time < 2.2:
             a = 255 * min(1, 2.2 - (self.time - self.message_time))
             fx.text(self.message, self.window.width / 2, 60, fx.with_alpha(t["accent2"], a), 15, theme.FONT,
                     bold=True, anchor_x="center")
-        hint(self, "← → — выбор   Enter — подтвердить   Esc — назад")
+        if self.practice is None:
+            hint(self, "← → — выбор   Enter — подтвердить   Esc — назад")
+        else:
+            hint(self, "← → — выбор   P — практика   Enter — подтвердить   Esc — назад")
+
+    # --- режим практики ---
+
+    def practice_label(self):
+        return "P — ПРАКТИКА: " + ("ВКЛ" if self.practice else "ВЫКЛ")
+
+    def practice_rect(self):
+        w = chip_width(self.practice_label())
+        return self.window.width / 2 - w / 2, PRACTICE_Y - 14, w, 28
+
+    def toggle_practice(self):
+        self.practice = not self.practice
+        sounds.play("tick")
+        if self.on_practice:
+            self.on_practice(self.practice)
+        if self.practice:
+            self.message = "Практика: Z ставит точку, после смерти забег идёт с неё. Рекорд не засчитывается"
+        else:
+            self.message = "Практика выключена"
+        self.message_time = self.time
 
     def draw_lock(self, x, y):
         t = theme.get_theme()
@@ -121,6 +153,8 @@ class FormSelectView(arcade.View):
             sounds.play("tick", 0.6)
         elif key in (arcade.key.ENTER, arcade.key.SPACE):
             self.choose()
+        elif key == arcade.key.P and self.practice is not None:
+            self.toggle_practice()
         elif key == arcade.key.T:
             theme.toggle_theme()
             settings.save()
@@ -139,6 +173,11 @@ class FormSelectView(arcade.View):
         self.hot = self.hit(x, y)
 
     def on_mouse_press(self, x, y, button, modifiers):
+        if self.practice is not None:
+            l, b, w, h = self.practice_rect()
+            if l <= x <= l + w and b <= y <= b + h:
+                self.toggle_practice()
+                return
         i = self.hit(x, y)
         if i < 0:
             return
