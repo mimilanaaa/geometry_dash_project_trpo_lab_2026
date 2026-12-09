@@ -19,6 +19,11 @@ class Hud:
 
     def draw(self, percent, attempt=1, form="cube", practice=False):
         t = theme.get_theme()
+        win = arcade.get_window()
+        if win is not None:
+            # окно могло развернуться на весь экран
+            self.width, self.height = win.width, win.height
+            self.bar_width = self.width * 0.44
         percent = max(0, min(100, percent))
         # в практике рекорд не засчитывается: игрок возвращается к контрольным точкам
         if percent > self.best_percent and not practice:
@@ -60,6 +65,9 @@ class Hud:
             bx = l + bw * self.best_percent / 100
             arcade.draw_lrbt_rectangle_filled(bx - 1.5, bx + 1.5, b - 5, b + 21, (255, 255, 255, 220))
         fx.label(str(int(percent)) + "%", l + bw + 18, b + 8, 20, anchor_y="center")
+        if self.best_percent > 0:
+            fx.label("рекорд " + str(int(self.best_percent)) + "%", l + bw / 2, b - 16, 10, anchor_x="center",
+                     anchor_y="center", font=theme.FONT, stroke=2, color=(235, 235, 245))
         if practice:
             fx.label("ПРАКТИКА", self.width - 24, b + 8, 14, color=(0, 230, 255), anchor_x="right",
                      anchor_y="center")

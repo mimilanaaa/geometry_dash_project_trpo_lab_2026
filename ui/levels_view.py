@@ -4,6 +4,7 @@ import arcade
 from ui import theme
 from ui import fx
 from ui import library
+from ui import records
 from ui import form_view
 from ui import sounds
 from ui.widgets import Button, Menu, chunky
@@ -53,6 +54,7 @@ class LevelsView(arcade.View):
         for i, entry in enumerate(library.entries()):
             row = {
                 "entry": entry,
+                "record": records.get(entry["level"]),
                 "play": Button("ИГРАТЬ", w=130, h=50, style="primary", action=lambda e=entry: self.on_play(e),
                                delay=0.1 + i * 0.05),
                 "map": Button("КАРТА", w=110, h=50, action=lambda e=entry: self.on_map(e), delay=0.12 + i * 0.05),
@@ -272,12 +274,20 @@ class LevelsView(arcade.View):
         when = entry.get("saved_at", "")
         if len(when) >= 16:
             when = when[8:10] + "." + when[5:7] + " " + when[11:16]
-        note = "сохранён " + when
+        rec = row["record"]
+        bar = 110
+        fx.rounded(l + 100, b + 9, bar, 8, 4, (0, 0, 0, 130))
+        if rec["best"] > 0:
+            fx.rounded(l + 100, b + 9, max(8, bar * rec["best"] / 100), 8, 4,
+                       (110, 230, 40) if rec["best"] < 100 else (255, 210, 40))
+        note = str(rec["best"]) + "%   попыток " + str(rec["attempts"])
         note_color = (200, 200, 215)
         if library.track_of(entry) is None:
-            note += "   ·   трек не найден — будет без музыки"
+            note += "   ·   трек не найден, будет без музыки"
             note_color = (255, 200, 90)
-        fx.label(note, l + 100, b + 13, 9, color=note_color, anchor_y="center", font=theme.FONT, stroke=2,
+        else:
+            note += "   ·   сохранён " + when
+        fx.label(note, l + 100 + bar + 10, b + 13, 9, color=note_color, anchor_y="center", font=theme.FONT, stroke=2,
                  alpha=255 * k)
         for key in ("play", "map", "delete"):
             row[key].draw(self.time)
