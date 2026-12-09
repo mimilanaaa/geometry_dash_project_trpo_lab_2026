@@ -19,6 +19,7 @@ from ui.game_view import GameView
 from ui.skins_view import SkinsView
 from ui import skins
 from ui import library
+from ui import records
 from ui.levels_view import LevelsView
 
 WIDTH = 1280
@@ -42,10 +43,22 @@ class App:
         self.attempt = 1
         self.hud = Hud(WIDTH, HEIGHT)
         self.game = None
+        # F11 (на Mac ещё Ctrl+Cmd+F) переключает полный экран на любом экране игры
+        self.window.push_handlers(on_key_press=self.global_keys)
+        if settings.values.get("fullscreen"):
+            settings.set_fullscreen(self.window, True)
+
+    def global_keys(self, key, modifiers):
+        mac = key == arcade.key.F and modifiers & arcade.key.MOD_COMMAND and modifiers & arcade.key.MOD_CTRL
+        if key == arcade.key.F11 or mac:
+            settings.set_fullscreen(self.window, not self.window.fullscreen)
+            return True
+        return False
 
     # --- меню ---
 
     def show_menu(self):
+        self.end_attempt()
         self.stop_game()
         self.window.show_view(MainMenuView(self.play, self.show_forms_only, self.show_settings, arcade.exit,
                                            on_map=self.open_map, last_track=self.last_track(),
@@ -104,6 +117,8 @@ class App:
         self.track_path = track_path
         self.track_title = title
         self.hud.reset()
+        # отметка рекорда на полоске прогресса и «новый рекорд» — с учётом прошлых запусков игры
+        self.hud.best_percent = records.best(level)
         if back is None:
             back = self.show_menu if self.demo else self.show_track
         self.window.show_view(FormSelectView(self.form_chosen, back, self.form, practice=self.practice,
@@ -154,6 +169,7 @@ class App:
         self.stop_game()
         if not self.practice:
             skins.add_stat("attempts")
+        self.recorded = False
         self.game = GameView(self.level, self.form, self.track_path, self.attempt, self.hud,
                              on_pause=self.show_pause, on_death=self.restart,
                              on_complete=self.show_complete, practice=self.practice)
@@ -163,12 +179,29 @@ class App:
         if self.game is not None:
             self.game.stop_music()
 
+    def end_attempt(self, completed=False):
+        """Записывает рекорд закончившейся попытки (смерть, перезапуск, выход в меню или финиш)."""
+        if self.game is None or getattr(self, "recorded", True):
+            return
+        if self.practice:
+            # забег с контрольными точками — тренировка, в рекорды он не идёт
+            self.recorded = True
+            return
+        self.recorded = True
+        records.finish(self.level, self.game.session.percent(), completed)
+
     def resume(self):
+        # громкость могли поменять в настройках из паузы
+        self.game.music.set_volume(settings.values.get("music_volume", 80) / 100)
         self.window.show_view(self.game)
+
+    def show_pause_settings(self):
+        self.window.show_view(SettingsView(self.show_pause, can_reset=False, game_view=self.game))
 
     def restart(self):
         # и после проигрыша, и из паузы новая попытка начинается сразу, без промежуточного окна;
         # в практике попытки считает сам забег: каждый возврат к точке — попытка
+        self.end_attempt()
         if self.game is not None:
             self.attempt = self.game.attempt
         self.attempt += 1
@@ -177,7 +210,7 @@ class App:
     def show_pause(self):
         self.window.show_view(PauseView(self.game, self.resume, self.restart, self.show_menu,
                                         on_save=self.save_current if self.can_save() else None,
-                                        saved=self.is_saved()))
+                                        saved=self.is_saved(), on_settings=self.show_pause_settings))
 
     def show_complete(self):
         name = self.track_title or self.level.name
@@ -186,6 +219,7 @@ class App:
             name += " — практика"
         else:
             skins.add_stat("completed")
+        self.end_attempt(completed=True)
         self.window.show_view(CompleteView(name, self.game.attempt,
                                            lambda: self.form_chosen(self.form), self.show_menu,
                                            on_save=self.save_current if self.can_save() else None,

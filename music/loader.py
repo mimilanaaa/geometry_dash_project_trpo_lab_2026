@@ -27,6 +27,15 @@ class TrackPlayer:
             self.player = None
             self.error = "Музыка не играет: " + str(e)
 
+    def set_volume(self, volume):
+        """Меняет громкость на ходу (например, после настроек из паузы)."""
+        self.volume = max(0.0, min(1.0, volume))
+        if self.player is not None:
+            try:
+                self.player.volume = self.volume
+            except Exception:
+                pass
+
     def pause(self):
         if self.player is not None:
             self.player.pause()

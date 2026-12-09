@@ -6,6 +6,7 @@ from ui import fx
 from ui import form_view
 from ui import object_view
 from ui import sounds
+from ui import records
 from ui import art
 from ui.widgets import Button, Menu, header, hint, chip, chip_width, chunky, GREEN
 
@@ -242,7 +243,7 @@ def save_button(on_save, saved, w, delay):
 class PauseView(BaseView):
     keeps_level_colors = True
 
-    def __init__(self, game_view, on_resume, on_restart, on_menu, on_save=None, saved=False):
+    def __init__(self, game_view, on_resume, on_restart, on_menu, on_save=None, saved=False, on_settings=None):
         super().__init__()
         self.game_view = game_view
         self.on_resume = on_resume
@@ -252,6 +253,8 @@ class PauseView(BaseView):
         ]
         if on_save:
             buttons.append(save_button(on_save, saved, 300, 0.12))
+        if on_settings:
+            buttons.append(Button("НАСТРОЙКИ", w=300, h=48, action=on_settings, delay=0.13, color=(150, 120, 255)))
         buttons.append(Button("В МЕНЮ", w=300, h=46, style="ghost", action=on_menu, delay=0.15, size=13))
         self.menu = Menu(buttons)
 
@@ -346,12 +349,21 @@ class CompleteView(BaseView):
 
 
 class SettingsView(BaseView):
-    def __init__(self, on_back, on_help=None, on_rules=None):
+    def __init__(self, on_back, on_help=None, on_rules=None, can_reset=True, game_view=None):
         super().__init__()
         self.on_back = on_back
+        # открыты из паузы: позади виден замерший забег, цвета уровня остаются
+        self.game_view = game_view
+        self.keeps_level_colors = game_view is not None
         self.on_help = on_help
-        self.rows = ["theme", "music_volume", "sfx_volume"]
-        self.names = {"theme": "Тема", "music_volume": "Музыка", "sfx_volume": "Эффекты"}
+        self.rows = ["theme", "music_volume", "sfx_volume", "fullscreen"] + (["reset"] if can_reset else [])
+        self.names = {"theme": "Тема", "music_volume": "Музыка", "sfx_volume": "Эффекты",
+                      "fullscreen": "Полный экран", "reset": "Прогресс"}
+        self.confirm = False
+        self.confirm_time = 0.0
+        self.done_time = -10.0
+        self.yes = Button("СБРОСИТЬ", w=200, h=52, color=(255, 70, 70), action=self.reset_confirmed, sound="")
+        self.no = Button("ОТМЕНА", w=170, h=48, style="ghost", action=self.cancel_reset)
         self.index = 0
         self.drag = None
         self.back = Button("ГОТОВО", w=200, h=52, style="primary", action=self.close, delay=0.3)
@@ -367,6 +379,20 @@ class SettingsView(BaseView):
         settings.save()
         self.on_back()
 
+    def ask_reset(self):
+        self.confirm = True
+        self.confirm_time = self.time
+        sounds.play("click")
+
+    def cancel_reset(self):
+        self.confirm = False
+
+    def reset_confirmed(self):
+        records.reset_progress()
+        self.confirm = False
+        self.done_time = self.time
+        sounds.play("delete")
+
     def leave(self, action):
         # уходим на другой экран: сохраняем то, что уже поменяли
         settings.save()
@@ -378,11 +404,11 @@ class SettingsView(BaseView):
         x = self.window.width / 2 - total / 2
         for b in buttons:
             b.x = x + b.w / 2
-            b.y = self.window.height / 2 - 190
+            b.y = self.row_y(len(self.rows) - 1) - 90
             x += b.w + 20
 
     def row_y(self, i):
-        return self.window.height / 2 + 90 - i * 90
+        return self.window.height / 2 + 150 - i * 66
 
     def slider_box(self):
         l = self.window.width / 2 - 60
@@ -391,11 +417,18 @@ class SettingsView(BaseView):
     def on_draw(self):
         self.clear()
         t = theme.get_theme()
-        fx.background.draw(self.time, self.parallax(), 60)
-        header(self, "НАСТРОЙКИ", "Тема и громкость сохраняются между запусками", self.time)
+        if self.game_view is not None:
+            self.game_view.on_draw()
+            fx.overlay(200)
+            header(self, "НАСТРОЙКИ", "Забег на паузе — изменения применятся, когда продолжишь", self.time)
+        else:
+            fx.background.draw(self.time, self.parallax(), 60)
+            header(self, "НАСТРОЙКИ", "Тема и громкость сохраняются между запусками", self.time)
         cx = self.window.width / 2
         k = fx.appear(self.time, 0.1)
-        fx.glass(cx - 330, self.row_y(2) - 60 - 20 * (1 - k), 660, 300, 24)
+        top = self.row_y(0) + 40
+        bottom = self.row_y(len(self.rows) - 1) - 40
+        fx.glass(cx - 330, bottom - 20 * (1 - k), 660, top - bottom, 24)
         for i, row in enumerate(self.rows):
             y = self.row_y(i)
             active = i == self.index
@@ -408,7 +441,18 @@ class SettingsView(BaseView):
             if row == "theme":
                 x = cx - 60
                 for th in theme.THEMES:
-                    x += chip(x, y, th["title"], t["accent"], th is t) + 10
+                    x += chip(x, y, th["title"], t["accent"], th is theme.current) + 10
+            elif row == "reset":
+                x = cx - 60
+                x += chip(x, y, "СБРОСИТЬ", (255, 70, 70), True) + 12
+                fx.text("рекорды и открытые скины", x, y, t["text_soft"], 11, theme.FONT, bold=True,
+                        anchor_y="center")
+            elif row == "fullscreen":
+                x = cx - 60
+                on = bool(self.window.fullscreen)
+                for label, value in (("ВЫКЛ", False), ("ВКЛ", True)):
+                    x += chip(x, y, label, t["accent"], on == value) + 10
+                fx.text("или F11", x + 8, y, t["text_soft"], 11, theme.FONT, bold=True, anchor_y="center")
             else:
                 l, r = self.slider_box()
                 value = settings.values[row] / 100
@@ -420,19 +464,57 @@ class SettingsView(BaseView):
                 fx.text(str(settings.values[row]) + "%", r + 24, y, t["text"], 15, theme.FONT_TITLE,
                         anchor_y="center")
         self.menu.draw(self.time)
+        if self.time - self.done_time < 2.5:
+            a = 255 * min(1.0, 2.5 - (self.time - self.done_time))
+            fx.text("Прогресс сброшен", cx, self.row_y(0) + 62, fx.with_alpha(t["good"], a), 14,
+                    theme.FONT_TITLE, anchor_x="center", anchor_y="center")
+        if self.confirm:
+            self.draw_confirm()
+            return
         keys = "↑ ↓ — пункт   ← → — изменить   Tab — кнопки"
         if self.on_help:
             keys += "   F1 — помощь"
         hint(self, keys + "   Esc — назад")
 
+    def draw_confirm(self):
+        t = theme.get_theme()
+        w = self.window.width
+        h = self.window.height
+        k = fx.appear(self.time, self.confirm_time, 0.25)
+        fx.overlay(int(230 * k))
+        cw, ch = 560, 250
+        l, b = w / 2 - cw / 2, h / 2 - ch / 2
+        if t["fx"]:
+            fx.rounded(l - 3, b - 3, cw + 6, ch + 6, 27, (0, 0, 0, 255))
+            fx.rounded(l, b, cw, ch, 24, theme.darker(theme.scene_color(), 0.35))
+        else:
+            fx.glass(l, b, cw, ch, 24)
+        fx.title("Сбросить прогресс?", w / 2, h / 2 + 74, t["text"], 24, t["accent"], anchor_x="center",
+                 anchor_y="center")
+        fx.text("Рекорды и счётчики попыток обнулятся, скины за попытки и уровни снова закроются.", w / 2,
+                h / 2 + 30, t["text"], 12, theme.FONT, bold=True, anchor_x="center", anchor_y="center",
+                width=cw - 60, multiline=True, align="center")
+        fx.text("Сохранённые уровни, цвета и настройки останутся.", w / 2, h / 2 - 8, t["text_soft"], 11,
+                theme.FONT, bold=True, anchor_x="center", anchor_y="center")
+        self.yes.x, self.yes.y = w / 2 - 100, h / 2 - 66
+        self.no.x, self.no.y = w / 2 + 100, h / 2 - 66
+        self.yes.draw(self.time + 1)
+        self.no.draw(self.time + 1)
+
     def change(self, step):
         row = self.rows[self.index]
+        if row == "reset":
+            self.ask_reset()
+            return
         if row == "theme":
             if step > 0:
                 theme.toggle_theme()
             else:
                 for _ in range(len(theme.THEMES) - 1):
                     theme.toggle_theme()
+            sounds.play("select")
+        elif row == "fullscreen":
+            settings.set_fullscreen(self.window, step > 0)
             sounds.play("select")
         else:
             settings.change_volume(row, step * 10)
@@ -445,6 +527,15 @@ class SettingsView(BaseView):
         settings.values[self.rows[self.index]] = value
 
     def on_key_press(self, key, modifiers):
+        if self.confirm:
+            if key in (arcade.key.ESCAPE, arcade.key.N):
+                self.cancel_reset()
+            elif key in (arcade.key.ENTER, arcade.key.Y):
+                self.reset_confirmed()
+            return
+        if key == arcade.key.ENTER and not self.menu.keyboard and self.rows[self.index] == "reset":
+            self.ask_reset()
+            return
         if key in (arcade.key.UP, arcade.key.DOWN):
             step = -1 if key == arcade.key.UP else 1
             self.index = (self.index + step) % len(self.rows)
@@ -465,18 +556,35 @@ class SettingsView(BaseView):
             self.close()
 
     def on_mouse_press(self, x, y, button, modifiers):
+        if self.confirm:
+            for b in (self.yes, self.no):
+                if b.contains(x, y):
+                    b.click()
+            return
         if self.menu.on_mouse_press(x, y):
             return
         for i, row in enumerate(self.rows):
             if abs(y - self.row_y(i)) < 30:
                 self.index = i
-                if row == "theme":
+                if row == "reset":
+                    px = self.window.width / 2 - 60
+                    if px <= x <= px + chip_width("СБРОСИТЬ"):
+                        self.ask_reset()
+                elif row == "theme":
                     cx = self.window.width / 2
                     px = cx - 60
                     for th in theme.THEMES:
                         w = chip_width(th["title"])
                         if px <= x <= px + w:
                             theme.set_theme(th["name"])
+                            sounds.play("select")
+                        px += w + 10
+                elif row == "fullscreen":
+                    px = self.window.width / 2 - 60
+                    for label, value in (("ВЫКЛ", False), ("ВКЛ", True)):
+                        w = chip_width(label)
+                        if px <= x <= px + w and bool(self.window.fullscreen) != value:
+                            settings.set_fullscreen(self.window, value)
                             sounds.play("select")
                         px += w + 10
                 else:
