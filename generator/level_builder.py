@@ -32,41 +32,40 @@ PORTAL_CLEARANCE = 0.8
 # но и разрешёнными типами конструкций.
 DIFFICULTIES = {
     "easy": {
-        "interval": 0.95,
-        "ship_interval": 0.78,
-        "ship_gap": 7,
+        "interval": 1.0,
+        "ship_interval": 0.85,
+        "ship_gap": 8,
         "patterns": {
-            "single": 65,
+            "single": 70,
             "double": 25,
-            "safe_pad": 10,
+            "safe_pad": 5,
         },
     },
     "normal": {
-        "interval": 0.68,
-        "ship_interval": 0.58,
-        "ship_gap": 6,
+        "interval": 0.72,
+        "ship_interval": 0.65,
+        "ship_gap": 7,
         "patterns": {
-            "single": 30,
+            "single": 35,
             "double": 35,
-            "triple": 8,
-            "orb": 12,
+            "triple": 5,
+            "orb": 10,
             "safe_pad": 15,
         },
     },
     "hard": {
-        "interval": 0.48,
-        "ship_interval": 0.43,
-        "ship_gap": 4,
+        "interval": 0.62,
+        "ship_interval": 0.52,
+        "ship_gap": 6,
         "patterns": {
-            "single": 10,
+            "single": 15,
             "double": 35,
-            "triple": 25,
+            "triple": 15,
             "orb": 15,
-            "safe_pad": 15,
+            "safe_pad": 20,
         },
     },
 }
-
 
 def get_file_hash(filepath):
     digest = hashlib.sha256()
@@ -218,50 +217,67 @@ class LevelBuilder:
         pattern = self.choose_pattern()
 
         if upside:
-            if pattern == "triple":
-                count = 3
-            elif pattern == "double":
-                count = 2
-            else:
-                count = 1
+            count = 2 if pattern == "double" else 1
 
             for index in range(count):
-                self.add_spike(x + index * BLOCK * 1.15, upside=True)
+                self.add_spike(
+                    x + index * BLOCK * 0.85,
+                    upside=True,
+                )
             return
 
         if pattern == "single":
             self.add_spike(x)
 
         elif pattern == "double":
-            # Между шипами оставлено небольшое, но не нулевое расстояние.
             self.add_spike(x)
-            self.add_spike(x + BLOCK * 1.15)
+            self.add_spike(x + BLOCK * 0.9)
 
         elif pattern == "triple":
+            # Компактная группа из трёх шипов.
+            # Общая ширина меньше, чем у прежней конструкции.
             self.add_spike(x)
-            self.add_spike(x + BLOCK * 1.05)
-            self.add_spike(x + BLOCK * 2.10)
+            self.add_spike(x + BLOCK * 0.82)
+            self.add_spike(x + BLOCK * 1.64)
 
         elif pattern == "orb":
             self.add_spike(x)
+
             self.add_obstacle(
                 "orb",
                 x + BLOCK * 1.5,
                 FLOOR_Y + BLOCK * 1.4,
             )
-            self.add_spike(x + BLOCK * 3.4)
+
+            # Увеличиваем расстояние после ORB,
+            # чтобы игрок успевал приземлиться.
+            self.add_spike(x + BLOCK * 5.0)
 
         elif pattern == "safe_pad":
-            # Платформа не ставится на высоте, требующей невозможного прыжка.
             self.add_obstacle("pad", x, FLOOR_Y)
-            self.add_block(x + BLOCK * 3.2, height=1)
-            self.add_spike(x + BLOCK * 5.5)
+
+            # Поднимаем блок выше: под ним должно оставаться
+            # место для прохода куба.
+            self.add_block(
+                x + BLOCK * 3.2,
+                height=3,
+            )
+
+            # Шип не должен стоять сразу за блоком.
+            self.add_spike(x + BLOCK * 8.0)
 
     def cube_section(self, start, end, beats, upside=False):
+        interval = self.cfg["interval"]
+
+        # Минимальный промежуток между началами конструкций.
+        # Учитываем длину самой крупной конструкции.
+        min_spacing = (9.0 * BLOCK) / SPEED
+        interval = max(interval, min_spacing)
+
         times = make_event_times(
             start,
             end,
-            self.cfg["interval"],
+            interval,
             beats,
         )
 
