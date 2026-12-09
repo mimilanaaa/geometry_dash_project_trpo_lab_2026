@@ -19,6 +19,11 @@ class Hud:
 
     def draw(self, percent, attempt=1, form="cube", practice=False):
         t = theme.get_theme()
+        win = arcade.get_window()
+        if win is not None:
+            # окно могло развернуться на весь экран
+            self.width, self.height = win.width, win.height
+            self.bar_width = self.width * 0.44
         percent = max(0, min(100, percent))
         # в практике рекорд не засчитывается: игрок возвращается к контрольным точкам
         if percent > self.best_percent and not practice:

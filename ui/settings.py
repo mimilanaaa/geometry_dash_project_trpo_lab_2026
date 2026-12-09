@@ -18,6 +18,7 @@ values = {
     "color1": 0,
     "color2": 1,
     "stats": {"attempts": 0, "completed": 0},
+    "fullscreen": False,
 }
 
 
@@ -52,3 +53,13 @@ def save():
 
 def change_volume(key, step):
     values[key] = max(0, min(100, values[key] + step))
+
+
+def set_fullscreen(window, on):
+    """Включает или выключает полный экран и запоминает выбор."""
+    try:
+        window.set_fullscreen(bool(on))
+    except Exception:
+        pass
+    values["fullscreen"] = bool(window.fullscreen)
+    save()

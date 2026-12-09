@@ -350,8 +350,9 @@ class SettingsView(BaseView):
         super().__init__()
         self.on_back = on_back
         self.on_help = on_help
-        self.rows = ["theme", "music_volume", "sfx_volume"]
-        self.names = {"theme": "Тема", "music_volume": "Музыка", "sfx_volume": "Эффекты"}
+        self.rows = ["theme", "music_volume", "sfx_volume", "fullscreen"]
+        self.names = {"theme": "Тема", "music_volume": "Музыка", "sfx_volume": "Эффекты",
+                      "fullscreen": "Полный экран"}
         self.index = 0
         self.drag = None
         self.back = Button("ГОТОВО", w=200, h=52, style="primary", action=self.close, delay=0.3)
@@ -378,11 +379,11 @@ class SettingsView(BaseView):
         x = self.window.width / 2 - total / 2
         for b in buttons:
             b.x = x + b.w / 2
-            b.y = self.window.height / 2 - 190
+            b.y = self.row_y(len(self.rows) - 1) - 90
             x += b.w + 20
 
     def row_y(self, i):
-        return self.window.height / 2 + 90 - i * 90
+        return self.window.height / 2 + 150 - i * 66
 
     def slider_box(self):
         l = self.window.width / 2 - 60
@@ -395,7 +396,9 @@ class SettingsView(BaseView):
         header(self, "НАСТРОЙКИ", "Тема и громкость сохраняются между запусками", self.time)
         cx = self.window.width / 2
         k = fx.appear(self.time, 0.1)
-        fx.glass(cx - 330, self.row_y(2) - 60 - 20 * (1 - k), 660, 300, 24)
+        top = self.row_y(0) + 40
+        bottom = self.row_y(len(self.rows) - 1) - 40
+        fx.glass(cx - 330, bottom - 20 * (1 - k), 660, top - bottom, 24)
         for i, row in enumerate(self.rows):
             y = self.row_y(i)
             active = i == self.index
@@ -409,6 +412,12 @@ class SettingsView(BaseView):
                 x = cx - 60
                 for th in theme.THEMES:
                     x += chip(x, y, th["title"], t["accent"], th is t) + 10
+            elif row == "fullscreen":
+                x = cx - 60
+                on = bool(self.window.fullscreen)
+                for label, value in (("ВЫКЛ", False), ("ВКЛ", True)):
+                    x += chip(x, y, label, t["accent"], on == value) + 10
+                fx.text("или F11", x + 8, y, t["text_soft"], 11, theme.FONT, bold=True, anchor_y="center")
             else:
                 l, r = self.slider_box()
                 value = settings.values[row] / 100
@@ -433,6 +442,9 @@ class SettingsView(BaseView):
             else:
                 for _ in range(len(theme.THEMES) - 1):
                     theme.toggle_theme()
+            sounds.play("select")
+        elif row == "fullscreen":
+            settings.set_fullscreen(self.window, step > 0)
             sounds.play("select")
         else:
             settings.change_volume(row, step * 10)
@@ -477,6 +489,14 @@ class SettingsView(BaseView):
                         w = chip_width(th["title"])
                         if px <= x <= px + w:
                             theme.set_theme(th["name"])
+                            sounds.play("select")
+                        px += w + 10
+                elif row == "fullscreen":
+                    px = self.window.width / 2 - 60
+                    for label, value in (("ВЫКЛ", False), ("ВКЛ", True)):
+                        w = chip_width(label)
+                        if px <= x <= px + w and bool(self.window.fullscreen) != value:
+                            settings.set_fullscreen(self.window, value)
                             sounds.play("select")
                         px += w + 10
                 else:

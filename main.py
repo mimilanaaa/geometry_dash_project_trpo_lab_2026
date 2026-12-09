@@ -43,6 +43,17 @@ class App:
         self.attempt = 1
         self.hud = Hud(WIDTH, HEIGHT)
         self.game = None
+        # F11 (на Mac ещё Ctrl+Cmd+F) переключает полный экран на любом экране игры
+        self.window.push_handlers(on_key_press=self.global_keys)
+        if settings.values.get("fullscreen"):
+            settings.set_fullscreen(self.window, True)
+
+    def global_keys(self, key, modifiers):
+        mac = key == arcade.key.F and modifiers & arcade.key.MOD_COMMAND and modifiers & arcade.key.MOD_CTRL
+        if key == arcade.key.F11 or mac:
+            settings.set_fullscreen(self.window, not self.window.fullscreen)
+            return True
+        return False
 
     # --- меню ---
 
