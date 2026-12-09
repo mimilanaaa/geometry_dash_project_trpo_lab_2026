@@ -47,3 +47,15 @@ def test_broken_file_is_ignored(tmp_path, monkeypatch):
     assert records.best(level()) == 0
     records.finish(level(), 5)
     assert records.best(level()) == 5
+
+
+def test_reset_progress_clears_records_and_counters(tmp_path, monkeypatch):
+    use_tmp(tmp_path, monkeypatch)
+    monkeypatch.setattr(records.settings, "save", lambda: None)
+    monkeypatch.setitem(records.settings.values, "stats", {"attempts": 50, "completed": 3})
+    monkeypatch.setitem(records.settings.values, "color1", 7)
+    records.finish(level(), 64)
+    records.reset_progress()
+    assert records.best(level()) == 0
+    assert records.settings.values["stats"] == {"attempts": 0, "completed": 0}
+    assert records.settings.values["color1"] == 7
