@@ -243,7 +243,7 @@ def save_button(on_save, saved, w, delay):
 class PauseView(BaseView):
     keeps_level_colors = True
 
-    def __init__(self, game_view, on_resume, on_restart, on_menu, on_save=None, saved=False):
+    def __init__(self, game_view, on_resume, on_restart, on_menu, on_save=None, saved=False, on_settings=None):
         super().__init__()
         self.game_view = game_view
         self.on_resume = on_resume
@@ -253,6 +253,8 @@ class PauseView(BaseView):
         ]
         if on_save:
             buttons.append(save_button(on_save, saved, 300, 0.12))
+        if on_settings:
+            buttons.append(Button("НАСТРОЙКИ", w=300, h=48, action=on_settings, delay=0.13, color=(150, 120, 255)))
         buttons.append(Button("В МЕНЮ", w=300, h=46, style="ghost", action=on_menu, delay=0.15, size=13))
         self.menu = Menu(buttons)
 
@@ -347,9 +349,12 @@ class CompleteView(BaseView):
 
 
 class SettingsView(BaseView):
-    def __init__(self, on_back, on_help=None, on_rules=None, can_reset=True):
+    def __init__(self, on_back, on_help=None, on_rules=None, can_reset=True, game_view=None):
         super().__init__()
         self.on_back = on_back
+        # открыты из паузы: позади виден замерший забег, цвета уровня остаются
+        self.game_view = game_view
+        self.keeps_level_colors = game_view is not None
         self.on_help = on_help
         self.rows = ["theme", "music_volume", "sfx_volume", "fullscreen"] + (["reset"] if can_reset else [])
         self.names = {"theme": "Тема", "music_volume": "Музыка", "sfx_volume": "Эффекты",
@@ -412,8 +417,13 @@ class SettingsView(BaseView):
     def on_draw(self):
         self.clear()
         t = theme.get_theme()
-        fx.background.draw(self.time, self.parallax(), 60)
-        header(self, "НАСТРОЙКИ", "Тема и громкость сохраняются между запусками", self.time)
+        if self.game_view is not None:
+            self.game_view.on_draw()
+            fx.overlay(200)
+            header(self, "НАСТРОЙКИ", "Забег на паузе — изменения применятся, когда продолжишь", self.time)
+        else:
+            fx.background.draw(self.time, self.parallax(), 60)
+            header(self, "НАСТРОЙКИ", "Тема и громкость сохраняются между запусками", self.time)
         cx = self.window.width / 2
         k = fx.appear(self.time, 0.1)
         top = self.row_y(0) + 40
@@ -431,7 +441,7 @@ class SettingsView(BaseView):
             if row == "theme":
                 x = cx - 60
                 for th in theme.THEMES:
-                    x += chip(x, y, th["title"], t["accent"], th is t) + 10
+                    x += chip(x, y, th["title"], t["accent"], th is theme.current) + 10
             elif row == "reset":
                 x = cx - 60
                 x += chip(x, y, "СБРОСИТЬ", (255, 70, 70), True) + 12

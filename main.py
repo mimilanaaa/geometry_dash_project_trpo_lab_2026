@@ -191,7 +191,12 @@ class App:
         records.finish(self.level, self.game.session.percent(), completed)
 
     def resume(self):
+        # громкость могли поменять в настройках из паузы
+        self.game.music.set_volume(settings.values.get("music_volume", 80) / 100)
         self.window.show_view(self.game)
+
+    def show_pause_settings(self):
+        self.window.show_view(SettingsView(self.show_pause, can_reset=False, game_view=self.game))
 
     def restart(self):
         # и после проигрыша, и из паузы новая попытка начинается сразу, без промежуточного окна;
@@ -205,7 +210,7 @@ class App:
     def show_pause(self):
         self.window.show_view(PauseView(self.game, self.resume, self.restart, self.show_menu,
                                         on_save=self.save_current if self.can_save() else None,
-                                        saved=self.is_saved()))
+                                        saved=self.is_saved(), on_settings=self.show_pause_settings))
 
     def show_complete(self):
         name = self.track_title or self.level.name
