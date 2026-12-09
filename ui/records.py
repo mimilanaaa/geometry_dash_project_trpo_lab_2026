@@ -102,3 +102,11 @@ def reset():
     global _data
     _data = {}
     _save()
+
+
+def reset_progress():
+    """«Сбросить прогресс»: рекорды и счётчики, по которым открываются скины.
+    Сохранённые уровни, цвета и настройки не трогаются."""
+    reset()
+    settings.values["stats"] = {"attempts": 0, "completed": 0}
+    settings.save()
