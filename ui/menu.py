@@ -11,7 +11,8 @@ PRACTICE_Y = 112
 
 
 class FormSelectView(arcade.View):
-    def __init__(self, on_choose, on_back=None, selected="cube", practice=None, on_practice=None):
+    def __init__(self, on_choose, on_back=None, selected="cube", practice=None, on_practice=None,
+                 level_forms=None):
         super().__init__()
         self.on_choose = on_choose
         self.on_back = on_back
@@ -20,7 +21,12 @@ class FormSelectView(arcade.View):
         self.practice = practice
         self.on_practice = on_practice
         self.forms = theme.FORM_ORDER
+        # level_forms: формы, для которых в уровне есть свой блок (core/blocks.py);
+        # None — выбор формы без уровня, из главного меню
+        self.level_forms = level_forms
         self.index = self.forms.index(selected) if selected in self.forms else 0
+        if not self.is_open(self.forms[self.index]):
+            self.index = next((i for i, f in enumerate(self.forms) if self.is_open(f)), 0)
         self.hover = [0.0] * len(self.forms)
         self.hot = -1
         self.message = ""
@@ -42,7 +48,11 @@ class FormSelectView(arcade.View):
         return left, bottom, card_w, 220
 
     def is_open(self, form):
-        return form in theme.AVAILABLE_FORMS
+        return form in theme.AVAILABLE_FORMS and not self.no_block(form)
+
+    def no_block(self, form):
+        """Форма есть в игре, но в этом уровне нет её блока — начать с неё нельзя."""
+        return self.level_forms is not None and form not in self.level_forms
 
     def on_update(self, delta_time):
         self.time += delta_time
@@ -61,7 +71,12 @@ class FormSelectView(arcade.View):
             fx.glow_circle(cx, cy + bob, 70, color, 60 + 30 * fx.pulse(self.time), 40)
         form_view.draw_form(form, cx, cy + bob, 110, -self.time * 60 if form in ("cube", "ball") else 0, color)
         fx.title(theme.FORM_NAMES[form].upper(), cx + 170, cy + 10, t["text"], 30, color, anchor_x="left")
-        state = theme.FORM_CONTROLS.get(form, "Доступна") if self.is_open(form) else "В следующей версии"
+        if self.is_open(form):
+            state = theme.FORM_CONTROLS.get(form, "Доступна")
+        elif self.no_block(form):
+            state = "В этом уровне нет блока этой формы"
+        else:
+            state = "В следующей версии"
         fx.text(state, cx + 172, cy - 20, t["good"] if self.is_open(form) else t["text_soft"], 13, theme.FONT,
                 bold=True)
 
@@ -69,7 +84,11 @@ class FormSelectView(arcade.View):
         self.clear()
         t = theme.get_theme()
         fx.background.draw(self.time, (self.mouse[0] - self.window.width / 2) * 0.6, 40)
-        header(self, "ВЫБОР ФОРМЫ", "С этой формы начнётся уровень, дальше её меняют порталы", self.time)
+        if self.level_forms is None:
+            subtitle = "С этой формы начнётся уровень, дальше её меняют порталы"
+        else:
+            subtitle = "Уровень начнётся с блока этой формы, дальше её меняют порталы"
+        header(self, "ВЫБОР ФОРМЫ", subtitle, self.time)
         self.draw_preview()
         for i, form in enumerate(self.forms):
             k = fx.appear(self.time, 0.1 + i * 0.06)
@@ -94,7 +113,8 @@ class FormSelectView(arcade.View):
                 fx.text("ENTER — играть" if selected else "", cx, b + 30, t["text_soft"], 10, theme.FONT,
                         bold=True, anchor_x="center")
             else:
-                chip(cx - 30, b + 32, "СКОРО", t["text_soft"])
+                label = "НЕТ БЛОКА" if self.no_block(form) else "СКОРО"
+                chip(cx - chip_width(label) / 2, b + 32, label, t["text_soft"])
                 self.draw_lock(l + w - 30, b + h - 30)
         if self.practice is not None:
             l, _, _, _ = self.practice_rect()
@@ -141,7 +161,10 @@ class FormSelectView(arcade.View):
             self.on_choose(form)
         else:
             sounds.play("back")
-            self.message = theme.FORM_NAMES[form] + " появится в следующей версии"
+            if self.no_block(form):
+                self.message = "В этом уровне нет блока для формы «" + theme.FORM_NAMES[form] + "» — выберите другую"
+            else:
+                self.message = theme.FORM_NAMES[form] + " появится в следующей версии"
             self.message_time = self.time
 
     def on_key_press(self, key, modifiers):
