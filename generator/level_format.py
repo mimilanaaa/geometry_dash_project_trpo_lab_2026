@@ -44,6 +44,18 @@ class Portal(GameObject):
     type: PortalType = PortalType.FORM   # у гравитационных порталов target_form не используется
 
 @dataclass
+class Section:
+    """Блок формы: участок уровня [start, end) в секундах, который играется одной формой.
+
+    kind — имя формы (cube, ship, ball, wave, ufo) или upside — куб при перевёрнутой
+    гравитации. Перед забегом блоки можно переставить так, чтобы уровень начался
+    с блока выбранной формы (core/blocks.py).
+    """
+    kind: str
+    start: float
+    end: float
+
+@dataclass
 class Level:
     name: str
     bpm: float
@@ -55,6 +67,8 @@ class Level:
     
     obstacles: List[Obstacle] = field(default_factory=list)
     portals: List[Portal] = field(default_factory=list)
+    # блоки форм по порядку; у старых уровней их нет — тогда они восстанавливаются по порталам
+    sections: List[Section] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
@@ -76,7 +90,8 @@ class Level:
                     "target_form": portal.target_form.value,
                     "type": portal.type.value
                 } for portal in self.portals
-            ]
+            ],
+            "sections": [asdict(section) for section in self.sections]
         }
 
     def to_json(self, filepath: str):
@@ -98,6 +113,9 @@ class Level:
             port_data_copy["type"] = PortalType(port_data_copy.get("type", "form"))
             portals.append(Portal(**port_data_copy))
 
+        sections = [Section(str(sec["kind"]), float(sec["start"]), float(sec["end"]))
+                    for sec in data.get("sections", [])]
+
         return cls(
             name=data["name"],
             bpm=data["bpm"],
@@ -106,7 +124,8 @@ class Level:
             track_name=data.get("track_name", ""),
             track_hash=data.get("track_hash", ""),
             obstacles=obstacles,
-            portals=portals
+            portals=portals,
+            sections=sections
         )
 
     @classmethod
