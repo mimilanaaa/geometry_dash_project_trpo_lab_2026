@@ -67,6 +67,15 @@ DIFFICULTIES = {
     },
 }
 
+# Длина конструкции в клетках от первого объекта до последнего.
+PATTERN_LENGTH = {
+    "single": 0.0,
+    "double": 0.9,
+    "triple": 1.64,
+    "orb": 5.0,
+    "safe_pad": 8.0,
+}
+
 def get_file_hash(filepath):
     digest = hashlib.sha256()
     with open(filepath, "rb") as file:
@@ -236,9 +245,14 @@ class LevelBuilder:
         weights = list(patterns.values())
         return self.rng.choices(names, weights=weights, k=1)[0]
 
-    def cube_pattern(self, time, upside=False):
+    def cube_pattern(self, time, upside=False, end=None):
         x = time * SPEED
         pattern = self.choose_pattern()
+
+        # Конструкция целиком остаётся внутри своего блока: блоки переставляются,
+        # и хвост, залезший в соседний блок, уехал бы вместе с ним.
+        if end is not None and x + PATTERN_LENGTH[pattern] * BLOCK > end * SPEED - BLOCK:
+            pattern = "single"
 
         if upside:
             count = 2 if pattern == "double" else 1
@@ -306,7 +320,7 @@ class LevelBuilder:
         )
 
         for event_time in times:
-            self.cube_pattern(event_time, upside)
+            self.cube_pattern(event_time, upside, end)
 
     def ship_section(self, start, end):
         self.add_portal(start, PortalType.FORM, FormType.SHIP)
