@@ -7,6 +7,7 @@
 import sys
 import arcade
 
+from core import blocks
 from ui import settings
 from ui.hud import Hud
 from ui.menu import FormSelectView
@@ -35,6 +36,8 @@ class App:
         self.track_path = None
         self.track_title = None
         self.level = None
+        # уровень забега: те же блоки, но начиная с блока выбранной формы
+        self.run_level = None
         # откуда уровень: сложность и вариант генерации нужны, чтобы его сохранить
         self.level_info = {"difficulty": "normal", "seed": 1, "prepared": True}
         self.form = "cube"
@@ -161,6 +164,9 @@ class App:
     def form_chosen(self, form):
         self.form = form
         self.attempt = 1
+        # уровень начинается с блока выбранной формы, остальные блоки идут за ним по кругу;
+        # рекорды по-прежнему пишутся на исходный уровень (self.level)
+        self.run_level = blocks.arrange(self.level, form)
         self.start_game()
 
     # --- забег ---
@@ -170,7 +176,7 @@ class App:
         if not self.practice:
             skins.add_stat("attempts")
         self.recorded = False
-        self.game = GameView(self.level, self.form, self.track_path, self.attempt, self.hud,
+        self.game = GameView(self.run_level, self.form, self.track_path, self.attempt, self.hud,
                              on_pause=self.show_pause, on_death=self.restart,
                              on_complete=self.show_complete, practice=self.practice)
         self.window.show_view(self.game)
