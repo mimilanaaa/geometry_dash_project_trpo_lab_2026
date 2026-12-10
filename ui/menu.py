@@ -1,5 +1,6 @@
 import math
 import arcade
+from core.blocks import UPSIDE, form_of
 from ui import theme
 from ui import settings
 from ui import fx
@@ -8,11 +9,13 @@ from ui import form_view
 from ui.widgets import header, hint, chip, chip_width
 
 PRACTICE_Y = 112
+ORDER_SHOWN = 6     # сколько блоков показывать в полоске порядка, дальше — «ещё N»
+BLOCK_NAMES = {UPSIDE: "КУБ НА ПОТОЛКЕ"}
 
 
 class FormSelectView(arcade.View):
     def __init__(self, on_choose, on_back=None, selected="cube", practice=None, on_practice=None,
-                 level_forms=None):
+                 level_forms=None, order=None):
         super().__init__()
         self.on_choose = on_choose
         self.on_back = on_back
@@ -24,6 +27,9 @@ class FormSelectView(arcade.View):
         # level_forms: формы, для которых в уровне есть свой блок (core/blocks.py);
         # None — выбор формы без уровня, из главного меню
         self.level_forms = level_forms
+        # order(form) — виды блоков в том порядке, в каком их пройдёт игрок, начав этой формой
+        self.order = order
+        self.orders = {}
         self.index = self.forms.index(selected) if selected in self.forms else 0
         if not self.is_open(self.forms[self.index]):
             self.index = next((i for i, f in enumerate(self.forms) if self.is_open(f)), 0)
@@ -90,6 +96,7 @@ class FormSelectView(arcade.View):
             subtitle = "Уровень начнётся с блока этой формы, дальше её меняют порталы"
         header(self, "ВЫБОР ФОРМЫ", subtitle, self.time)
         self.draw_preview()
+        self.draw_order()
         for i, form in enumerate(self.forms):
             k = fx.appear(self.time, 0.1 + i * 0.06)
             if k <= 0:
@@ -127,6 +134,42 @@ class FormSelectView(arcade.View):
             hint(self, "← → — выбор   Enter — подтвердить   Esc — назад")
         else:
             hint(self, "← → — выбор   P — практика   Enter — подтвердить   Esc — назад")
+
+    # --- порядок блоков ---
+
+    def block_order(self, form):
+        if form not in self.orders:
+            self.orders[form] = self.order(form)
+        return self.orders[form]
+
+    def draw_order(self):
+        """Полоска блоков уровня: с какого начнётся забег выбранной формой и что пойдёт дальше."""
+        form = self.forms[self.index]
+        if self.order is None or not self.is_open(form):
+            return
+        kinds = self.block_order(form)
+        if not kinds:
+            return
+        t = theme.get_theme()
+        items = [(BLOCK_NAMES.get(k, theme.FORM_NAMES.get(k, k).upper()), theme.get_form_color(form_of(k)))
+                 for k in kinds[:ORDER_SHOWN]]
+        if len(kinds) > ORDER_SHOWN:
+            items.append(("ЕЩЁ " + str(len(kinds) - ORDER_SHOWN), None))
+        caption = "БЛОКИ:"
+        gap = 26
+        caption_w = fx.measure(caption, 11, theme.FONT, True) + 12
+        total = caption_w + sum(chip_width(label) for label, _ in items) + gap * (len(items) - 1)
+        x = self.window.width / 2 - total / 2
+        y = self.window.height / 2 + 52
+        fx.text(caption, x, y, t["text_soft"], 11, theme.FONT, bold=True, anchor_y="center")
+        x += caption_w
+        for i, (label, color) in enumerate(items):
+            chip(x, y, label, color or t["text_soft"], color is not None)
+            x += chip_width(label)
+            if i < len(items) - 1:
+                ax = x + gap / 2
+                arcade.draw_polygon_filled([(ax - 4, y - 6), (ax - 4, y + 6), (ax + 5, y)], t["text"])
+                x += gap
 
     # --- режим практики ---
 
