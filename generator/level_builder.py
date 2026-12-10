@@ -75,11 +75,30 @@ def get_file_hash(filepath):
     return digest.hexdigest()
 
 
-def make_sections(duration):
-    """Создаёт последовательность игровых режимов."""
-    end = max(INTRO, duration - OUTRO)
+def snap_to_beat(time, beat_times, limit=0.5):
+    """Ближайший бит к time, если он не дальше limit секунд, иначе само time."""
+    if not beat_times:
+        return time
+
+    index = bisect.bisect_left(beat_times, time)
+    candidates = beat_times[max(0, index - 1):index + 1]
+    nearest = min(candidates, key=lambda value: abs(value - time))
+
+    if abs(nearest - time) <= limit:
+        return nearest
+    return time
+
+
+def make_sections(duration, beats=None):
+    """Создаёт последовательность игровых режимов.
+
+    Если известны биты, границы блоков ставятся на них: тогда блок можно
+    переставить на другое место уровня, и его препятствия останутся в ритме.
+    """
+    beat_times = sorted(float(value) for value in beats) if beats is not None else []
+    end = snap_to_beat(max(INTRO, duration - OUTRO), beat_times)
     sections = []
-    current = INTRO
+    current = snap_to_beat(INTRO, beat_times)
 
     sequence = [
         ("cube", 10.0),
@@ -107,12 +126,17 @@ def make_sections(duration):
         if length <= 0:
             break
 
-        if sections and sections[-1][0] == kind:
-            sections[-1] = (kind, sections[-1][1], current + length)
-        else:
-            sections.append((kind, current, current + length))
+        stop = min(end, snap_to_beat(current + length, beat_times))
+        # Не оставляем в конце обрывок короче секунды.
+        if end - stop < 1.0:
+            stop = end
 
-        current += length
+        if sections and sections[-1][0] == kind:
+            sections[-1] = (kind, sections[-1][1], stop)
+        else:
+            sections.append((kind, current, stop))
+
+        current = stop
         index += 1
 
     return sections
@@ -341,7 +365,7 @@ class LevelBuilder:
         self.add_portal(end, PortalType.GRAVITY_NORMAL)
 
     def build(self, beats, duration, name, bpm, track_name, track_hash):
-        for kind, start, end in make_sections(duration):
+        for kind, start, end in make_sections(duration, beats):
             if kind == "cube":
                 self.cube_section(start, end, beats)
             elif kind == "ship":
