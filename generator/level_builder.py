@@ -12,7 +12,7 @@ from pathlib import Path
 
 from core import physics
 from generator.level_format import (
-    Level, Obstacle, Portal,
+    Level, Obstacle, Portal, Section,
     ObjectType, FormType, PortalType,
 )
 from music.beat_detect import analyze_track
@@ -194,6 +194,7 @@ class LevelBuilder:
         self.cfg = DIFFICULTIES[self.difficulty]
         self.obstacles = []
         self.portals = []
+        self.sections = []
         self.used_positions = set()
 
     def add_obstacle(self, kind, x, y, flip=False):
@@ -380,6 +381,10 @@ class LevelBuilder:
 
     def build(self, beats, duration, name, bpm, track_name, track_hash):
         for kind, start, end in make_sections(duration, beats):
+            # Уровень делится на блоки форм: перед забегом их можно переставить
+            # так, чтобы он начался с блока выбранной игроком формы.
+            self.sections.append(Section(kind, float(start), float(end)))
+
             if kind == "cube":
                 self.cube_section(start, end, beats)
             elif kind == "ship":
@@ -399,6 +404,7 @@ class LevelBuilder:
             track_hash=track_hash,
             obstacles=self.obstacles,
             portals=self.portals,
+            sections=self.sections,
         )
 
 
@@ -465,6 +471,7 @@ def save_level_to_file(level, output_dir="levels"):
     print(f"[+] Сохранён уровень: {output_path}")
     print(f"    Препятствий: {len(level.obstacles)}")
     print(f"    Порталов: {len(level.portals)}")
+    print("    Блоки: " + " → ".join(section.kind for section in level.sections))
 
     return output_path
 
