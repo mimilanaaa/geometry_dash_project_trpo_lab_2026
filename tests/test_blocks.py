@@ -4,6 +4,7 @@ import pytest
 
 from core.blocks import arrange, block_order, find_sections, forms_in_level
 from core.demo import make_demo_level
+from generator.bot_check import check_level
 from generator.level_format import Level, Obstacle, Portal, Section, ObjectType, FormType, PortalType
 
 
@@ -108,3 +109,9 @@ def test_arranged_demo_has_portal_on_every_joint():
     arranged = arrange(make_demo_level(), "ship")
     forms = [p.target_form.value for p in arranged.portals if p.type.value == "form"]
     assert forms == ["ball", "wave", "ufo", "cube"]
+
+
+@pytest.mark.parametrize("form", ["cube", "ship", "ball", "wave", "ufo"])
+def test_bot_passes_demo_started_with_any_form(form):
+    result = check_level(arrange(make_demo_level(), form), form)
+    assert result.passed, result
