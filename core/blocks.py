@@ -5,6 +5,7 @@
 начинается на каждом портале, который меняет форму или гравитацию.
 """
 
+from core.player import FORMS
 from generator.level_format import Section
 
 UPSIDE = "upside"      # куб при перевёрнутой гравитации
@@ -65,3 +66,37 @@ def infer_sections(level):
 
     sections.append(Section(kind, start, max(end, start)))
     return sections
+
+
+def first_block(sections, form):
+    """Номер первого блока формы form; перевёрнутый куб блоком куба не считается."""
+    for index, section in enumerate(sections):
+        if section.kind == form:
+            return index
+    return None
+
+
+def forms_in_level(level):
+    """Формы, с которых можно начать уровень: у каждой есть свой блок.
+
+    В пустом уровне переставлять нечего — подходит любая форма.
+    """
+    sections = find_sections(level)
+    if not sections:
+        return list(FORMS)
+    kinds = {section.kind for section in sections}
+    return [form for form in FORMS if form in kinds]
+
+
+def block_order(level, form):
+    """Виды блоков в том порядке, в каком их пройдёт игрок, начав формой form.
+
+    Блоки идут по кругу с первого блока этой формы; одинаковые соседи склеиваются.
+    """
+    sections = find_sections(level)
+    index = first_block(sections, form) or 0
+    order = []
+    for section in sections[index:] + sections[:index]:
+        if not order or order[-1] != section.kind:
+            order.append(section.kind)
+    return order
