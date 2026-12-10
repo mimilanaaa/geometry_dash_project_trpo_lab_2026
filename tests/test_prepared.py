@@ -4,10 +4,13 @@ import json
 
 import pytest
 
+from core.blocks import arrange, forms_in_level
 from generator.bot_check import check_level
 from generator.prepared import DIFFICULTIES, PREPARED_DIR, ROOT, list_tracks
 
 LEVELS = [(track, d) for track in list_tracks() for d in track.difficulties()]
+# готовые уровни, начатые не с куба: блок выбранной формы переставлен в начало
+STARTS = [(track, d, form) for track, d in LEVELS for form in forms_in_level(track.load_level(d)) if form != "cube"]
 
 
 def test_every_prepared_folder_is_valid():
@@ -39,3 +42,11 @@ def test_prepared_level_is_passable(track, difficulty):
     if track.has_audio():
         from generator.level_builder import get_file_hash
         assert level.track_hash == get_file_hash(str(ROOT / track.audio)), "уровень построен под другой файл трека"
+
+
+@pytest.mark.parametrize("track, difficulty, form", STARTS,
+                         ids=[track.folder.name + "-" + d + "-" + form for track, d, form in STARTS])
+def test_prepared_level_started_with_other_form_is_passable(track, difficulty, form):
+    level = arrange(track.load_level(difficulty), form)
+    result = check_level(level, form)
+    assert result.passed, result
