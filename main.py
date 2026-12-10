@@ -124,8 +124,11 @@ class App:
         self.hud.best_percent = records.best(level)
         if back is None:
             back = self.show_menu if self.demo else self.show_track
+        # начать можно только с формы, для которой в уровне есть блок
         self.window.show_view(FormSelectView(self.form_chosen, back, self.form, practice=self.practice,
-                                             on_practice=self.set_practice))
+                                             on_practice=self.set_practice,
+                                             level_forms=blocks.forms_in_level(level),
+                                             order=lambda form: blocks.block_order(level, form)))
 
     def set_practice(self, value):
         self.practice = value
