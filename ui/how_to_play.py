@@ -15,6 +15,9 @@ FORM_TIPS = {
     "ufo": "Подлетает в воздухе на каждое нажатие",
 }
 
+# уровень делится на блоки форм (core/blocks.py) и переставляется под выбранную форму
+FORMS_NOTE = "Забег начнётся с блока выбранной формы"
+
 # объекты уровня: вид, название, подсказка
 OBJECTS = [
     ("spike", "Шип", "Касаться нельзя"),
@@ -63,6 +66,7 @@ class HowToPlayView(InfoView):
                 fx.text(FORM_TIPS.get(form, ""), l + 90, y - 18, fx.with_alpha(t["text_soft"], 255 * k), 12,
                         theme.FONT, bold=True)
                 y -= ROW_FORMS
+            fx.text(FORMS_NOTE, l + 28, b + 24, fx.with_alpha(t["text"], 255 * k), 13, theme.FONT, bold=True)
 
         k = self.draw_panel(right, "ОБЪЕКТЫ", 0.18)
         if k > 0:
