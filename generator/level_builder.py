@@ -50,8 +50,8 @@ DIFFICULTIES = {
         "ship_gap": 8,
         "wave_interval": 1.0,
         "wave_gap": 7,
-        "ball_interval": 1.8,
-        "ufo_interval": 1.25,
+        "ball_interval": 2.0,
+        "ufo_interval": 1.35,
         "patterns": {
             "single": 75,
             "double": 25,
@@ -62,7 +62,7 @@ DIFFICULTIES = {
         "ship_interval": 0.78,
         "ship_gap": 7,
         "wave_interval": 0.85,
-        "wave_gap": 6,
+        "wave_gap": 5,
         "ball_interval": 1.55,
         "ufo_interval": 1.05,
         "patterns": {
@@ -76,9 +76,9 @@ DIFFICULTIES = {
         "ship_interval": 0.68,
         "ship_gap": 6,
         "wave_interval": 0.72,
-        "wave_gap": 5,
-        "ball_interval": 1.35,
-        "ufo_interval": 0.9,
+        "wave_gap": 4,
+        "ball_interval": 1.25,
+        "ufo_interval": 0.78,
         "patterns": {
             "single": 25,
             "double": 45,
@@ -297,6 +297,40 @@ class LevelBuilder:
             y,
         )
 
+    def add_block_at(self, x, y):
+        self.add_obstacle("block", x, y)
+
+    def add_spike_at(self, x, y, upside=False):
+        self.add_obstacle(
+            "spike",
+            x,
+            y,
+            flip=upside,
+        )
+
+    def add_platform(self, start_x, length, cell):
+        """Создаёт цельную горизонтальную платформу."""
+        count = max(2, int(length))
+
+        y = FLOOR_Y + BLOCK * cell
+
+        for index in range(count):
+            x = start_x + index * BLOCK
+            self.add_block_at(x, y)
+
+        return y, count
+
+    def add_ceiling_platform(self, start_x, length, depth=2):
+        """Создаёт платформу, подвешенную к потолку."""
+        count = max(2, int(length))
+        y = CEILING_Y - BLOCK * depth
+
+        for index in range(count):
+            x = start_x + index * BLOCK
+            self.add_block_at(x, y)
+
+        return y, count
+
     # ---------------------------------------------------------
     # Переходы между секциями
     # ---------------------------------------------------------
@@ -452,102 +486,280 @@ class LevelBuilder:
     # ---------------------------------------------------------
 
     def wave_section(self, start, end):
-        """Коридор для волны с более широким проходом и плавными поворотами."""
+        """Создаёт непрерывный коридор для волны."""
+
         gap = self.cfg["wave_gap"]
-        interval = self.cfg["wave_interval"]
 
-        first_gate = start + 1.0
-        last_gate = end - 1.0
+        first_x = (start + 0.8) * SPEED
+        last_x = (end - 0.8) * SPEED
 
-        if last_gate <= first_gate:
+        if last_x <= first_x:
             return
 
-        max_low = max(2, SHIP_CELLS - gap - 2)
-        phase = self.rng.uniform(0, math.tau)
+            # Нижняя граница прохода в клетках.
+        min_low = 2
+        max_low = max(min_low, SHIP_CELLS - gap - 2)
 
-        amplitude = max(1.0, (max_low - 2) / 2)
+            # Начальная и конечная высота прохода.
+        current_low = self.rng.randint(min_low, max_low)
+        target_low = current_low
 
-        gate_time = first_gate
-        gate_index = 0
-        previous_low = None
+            # Меняем направление коридора через несколько колонн.
+        change_after = self.rng.randint(3, 6)
+        columns_since_change = 0
 
-        while gate_time < last_gate:
-            wave = math.sin(phase + gate_index * 0.55)
+        x = first_x
 
-            low = round(2 + amplitude + wave * amplitude)
-            low = max(2, min(max_low, low))
+        while x <= last_x:
+            columns_since_change += 1
 
-            # Волна не должна резко менять высоту между воротами.
-            if previous_low is not None:
-                low = max(
-                    previous_low - 1,
-                    min(previous_low + 1, low),
-                )
+            if columns_since_change >= change_after:
+                possible = [
+                    value
+                    for value in range(min_low, max_low + 1)
+                    if abs(value - current_low) <= 2
+                ]
 
-            self.corridor_gate(
-                gate_time * SPEED,
-                low,
-                gap,
-                leave_floor=True,
-            )
+                if possible:
+                    target_low = self.rng.choice(possible)
 
-            previous_low = low
-            gate_index += 1
-            gate_time += interval
+                columns_since_change = 0
+                change_after = self.rng.randint(3, 6)
+
+                # Плавное изменение высоты.
+            if current_low < target_low:
+                current_low += 1
+            elif current_low > target_low:
+                current_low -= 1
+
+            low = current_low
+            upper_start = low + gap
+
+                # Нижняя стена. Первая клетка оставляет небольшой
+                # зазор над полом.
+            for cell in range(1, low):
+                self.add_block(x, cell)
+
+            # Верхняя стена.
+            for cell in range(upper_start, SHIP_CELLS + 1):
+                self.add_block(x, cell)
+
+            # Соседние колонны стоят вплотную друг к другу.
+            x += BLOCK
 
     # ---------------------------------------------------------
     # Шар
     # ---------------------------------------------------------
 
     def ball_section(self, start, end):
-        """Препятствия чередуются между полом и потолком.
+        """Секция шара с платформами и чередованием гравитации."""
 
-        Между ними достаточно времени, чтобы шар успел сменить гравитацию.
-        """
         interval = self.cfg["ball_interval"]
 
         times = make_event_times(
             start + 0.5,
-            end,
+            end - 0.5,
             interval,
             [],
         )
 
         for index, event_time in enumerate(times):
-            # Первый шип находится сверху: шар начинает на полу.
-            # Затем стороны чередуются.
-            upside = index % 2 == 0
+            x = event_time * SPEED
 
-            self.add_spike(
-                event_time * SPEED,
-                upside=upside,
-            )
+            if self.difficulty == "easy":
+                platform_length = self.rng.randint(4, 6)
+                platform_cell = self.rng.choice([2, 3])
+                spike_chance = 0.35
 
+            elif self.difficulty == "normal":
+                platform_length = self.rng.randint(3, 5)
+                platform_cell = self.rng.choice([2, 3, 4])
+                spike_chance = 0.65
+
+            else:
+                platform_length = self.rng.randint(2, 4)
+                platform_cell = self.rng.choice([3, 4, 5])
+                spike_chance = 0.85
+
+            pattern = index % 4
+
+            # 1. Препятствие на полу.
+            if pattern == 0:
+                self.add_spike(x)
+
+                # После него — платформа, на которую можно попасть
+                # после перелёта с потолка.
+                platform_x = x + BLOCK * 3
+
+                platform_y, count = self.add_platform(
+                    platform_x,
+                    platform_length,
+                    platform_cell,
+                )
+
+                if self.rng.random() < spike_chance:
+                    self.add_spike_at(
+                        platform_x + (count - 1) * BLOCK,
+                        platform_y + BLOCK,
+                    )
+
+            # 2. Платформа и препятствие сверху.
+            elif pattern == 1:
+                platform_y, count = self.add_platform(
+                    x,
+                    platform_length,
+                    platform_cell,
+                )
+
+                if self.rng.random() < spike_chance:
+                    self.add_spike_at(
+                        x + BLOCK * (count - 1),
+                        platform_y + BLOCK,
+                    )
+
+                # Следом — препятствие на потолке.
+                self.add_spike(
+                    x + BLOCK * (count + 2),
+                    upside=True,
+                )
+
+            # 3. Подвешенная платформа.
+            elif pattern == 2:
+                ceiling_y, count = self.add_ceiling_platform(
+                    x,
+                    platform_length,
+                    depth=2,
+                )
+
+                if self.rng.random() < spike_chance:
+                    self.add_spike_at(
+                        x + BLOCK * (count - 1),
+                        ceiling_y - BLOCK,
+                        upside=True,
+                    )
+
+                # После платформы — шип снизу.
+                self.add_spike(
+                    x + BLOCK * (count + 2),
+                )
+
+            # 4. Чередование нижнего и верхнего препятствия.
+            else:
+                self.add_spike(x)
+
+                self.add_spike(
+                    x + BLOCK * 4,
+                    upside=True,
+                )
+
+                # На Normal и Hard добавляем промежуточную платформу.
+                if self.difficulty != "easy":
+                    platform_y, count = self.add_platform(
+                        x + BLOCK * 6,
+                        platform_length,
+                        platform_cell,
+                    )
+
+                    if self.difficulty == "hard":
+                        self.add_spike_at(
+                            x + BLOCK * (6 + count - 1),
+                            platform_y + BLOCK,
+                        )
     # ---------------------------------------------------------
     # НЛО
     # ---------------------------------------------------------
 
     def ufo_section(self, start, end):
-        """Одиночные и компактные группы шипов для коротких подскоков НЛО."""
+        """Динамичная секция НЛО с платформами и сериями прыжков."""
+
         interval = self.cfg["ufo_interval"]
 
         times = make_event_times(
-            start,
-            end,
+            start + 0.5,
+            end - 0.5,
             interval,
             [],
         )
 
-        for event_time in times:
+        if not times:
+            return
+
+        for index, event_time in enumerate(times):
             x = event_time * SPEED
 
-            # НЛО может подскочить повторно в воздухе,
-            # но не должен получать длинные серии препятствий.
-            if self.difficulty == "hard" and self.rng.random() < 0.25:
-                self.add_spike(x)
-                self.add_spike(x + BLOCK * 0.65)
+            if self.difficulty == "easy":
+                platform_length = self.rng.randint(4, 6)
+                platform_cell = self.rng.choice([2, 3])
+                spike_chance = 0.35
+                ceiling_chance = 0.10
+
+            elif self.difficulty == "normal":
+                platform_length = self.rng.randint(3, 5)
+                platform_cell = self.rng.choice([2, 3, 4])
+                spike_chance = 0.60
+                ceiling_chance = 0.30
+
             else:
-                self.add_spike(x)
+                platform_length = self.rng.randint(2, 4)
+                platform_cell = self.rng.choice([2, 3, 4, 5])
+                spike_chance = 0.80
+                ceiling_chance = 0.55
+
+            # Платформа.
+            platform_y, count = self.add_platform(
+                x,
+                platform_length,
+                platform_cell,
+            )
+
+            # Шипы на платформе. Оставляем место для приземления
+            # в начале платформы.
+            if self.rng.random() < spike_chance:
+                spike_index = self.rng.randint(
+                    1,
+                    max(1, count - 1),
+                )
+
+                self.add_spike_at(
+                    x + spike_index * BLOCK,
+                    platform_y + BLOCK,
+                )
+
+            # Дополнительный шип на полу перед платформой.
+            if self.difficulty != "easy" and index % 2 == 0:
+                self.add_spike(
+                    x - BLOCK * 2,
+                )
+
+            # Иногда добавляем потолочную платформу.
+            if self.rng.random() < ceiling_chance:
+                ceiling_x = x + count * BLOCK + BLOCK * 2
+
+                ceiling_length = (
+                    2 if self.difficulty == "hard" else 3
+                )
+
+                ceiling_y, ceiling_count = self.add_ceiling_platform(
+                    ceiling_x,
+                    ceiling_length,
+                    depth=2,
+                )
+
+                # Шипы под потолочной платформой.
+                if self.rng.random() < 0.65:
+                    spike_x = ceiling_x + BLOCK
+
+                    self.add_spike_at(
+                        spike_x,
+                        ceiling_y - BLOCK,
+                        upside=True,
+                    )
+
+            # Дополнительные препятствия между платформами.
+            if self.difficulty == "hard" and index % 2 == 0:
+                self.add_spike(
+                    x + BLOCK * (count + 1),
+                )
 
     # ---------------------------------------------------------
     # Перевёрнутая гравитация
