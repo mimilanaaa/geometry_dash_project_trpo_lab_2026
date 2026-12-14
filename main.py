@@ -30,7 +30,7 @@ TITLE = "Musically Geometry"
 class App:
     def __init__(self, demo=False):
         settings.load()
-        self.window = arcade.Window(WIDTH, HEIGHT, TITLE)
+        self.window = arcade.Window(WIDTH, HEIGHT, TITLE, fullscreen=True)
         self.demo = demo
         self.track_view = None
         self.track_path = None
