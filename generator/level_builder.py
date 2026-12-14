@@ -330,7 +330,6 @@ class LevelBuilder:
             self.add_block_at(x, y)
 
         return y, count
-
     # ---------------------------------------------------------
     # Переходы между секциями
     # ---------------------------------------------------------
@@ -427,60 +426,130 @@ class LevelBuilder:
     # Корабль
     # ---------------------------------------------------------
 
-    def corridor_gate(self, x, low, gap, leave_floor=True):
-        """Создаёт одну пару стен коридора."""
-        bottom_start = 1 if leave_floor else 0
-        top_end = SHIP_CELLS - 1
+    def corridor_gate(self, x, low, gap):
+        """
+        Создаёт сечение коридора.
 
-        for cell in range(bottom_start, low):
+        Нижняя стена всегда соединена с полом.
+        Верхняя стена всегда соединена с потолком.
+        Между ними остаётся проход.
+        """
+
+        # Нижняя стена — от самого пола.
+        for cell in range(0, low):
             self.add_block(x, cell)
 
-        for cell in range(low + gap, top_end + 1):
+        # Верхняя стена — до самого потолка.
+        upper_start = low + gap
+
+        for cell in range(upper_start, SHIP_CELLS):
             self.add_block(x, cell)
 
     def ship_section(self, start, end):
+        """
+        Непрерывные коридоры для корабля:
+        - подъёмы и спуски;
+        - сужения и расширения;
+        - чередование верхних и нижних шипов;
+        - плавные S-образные участки.
+        """
+
         gap = self.cfg["ship_gap"]
         interval = self.cfg["ship_interval"]
 
-        first_gate = start + 1.0
-        last_gate = end - 1.0
+        first_x = (start + 0.8) * SPEED
+        last_x = (end - 0.8) * SPEED
 
-        if last_gate <= first_gate:
+        if last_x <= first_x:
             return
 
-        max_low = max(2, SHIP_CELLS - gap - 2)
+        step = BLOCK * 0.8
+
+        min_low = 2
+        max_low = max(min_low, SHIP_CELLS - gap - 1)
+
+        current_low = self.rng.randint(min_low, max_low)
+        target_low = current_low
+
+        change_after = self.rng.randint(5, 9)
+        columns_since_change = 0
+
         phase = self.rng.uniform(0, math.tau)
 
-        # Небольшая амплитуда не даёт коридору резко менять высоту.
-        amplitude = max(1.0, (max_low - 2) / 2)
+        x = first_x
+        column_index = 0
 
-        gate_time = first_gate
-        gate_index = 0
-        previous_low = None
+        while x <= last_x:
+            columns_since_change += 1
 
-        while gate_time < last_gate:
-            wave = math.sin(phase + gate_index * 0.65)
+            # Периодически меняем направление коридора.
+            if columns_since_change >= change_after:
+                possible = [
+                    value
+                    for value in range(min_low, max_low + 1)
+                    if abs(value - current_low) <= 2
+                ]
 
-            low = round(2 + amplitude + wave * amplitude)
-            low = max(2, min(max_low, low))
+                if possible:
+                    target_low = self.rng.choice(possible)
 
-            if previous_low is not None:
-                low = max(
-                    previous_low - 1,
-                    min(previous_low + 1, low),
-                )
+                columns_since_change = 0
+                change_after = self.rng.randint(5, 9)
+
+            # Плавно перемещаем коридор вверх или вниз.
+            if current_low < target_low:
+                current_low += 1
+            elif current_low > target_low:
+                current_low -= 1
+
+            low = current_low
 
             self.corridor_gate(
-                gate_time * SPEED,
+                x,
                 low,
                 gap,
-                leave_floor=True,
             )
 
-            previous_low = low
-            gate_index += 1
-            gate_time += interval
+            # Дополнительные опасности внутри коридора.
+            # Не ставим их в каждую колонну.
+            if column_index > 4 and column_index % 11 == 0:
+                if (column_index // 11) % 2 == 0:
+                    # Шип на верхней границе нижней стены.
+                    self.add_spike_at(
+                        x,
+                        FLOOR_Y + low * BLOCK,
+                    )
+                else:
+                    # Шип, свисающий с верхней стены.
+                    upper_y = FLOOR_Y + (low + gap) * BLOCK
 
+                    self.add_spike_at(
+                        x,
+                        upper_y - BLOCK,
+                        upside=True,
+                    )
+
+            # Редкие участки с дополнительным сужением.
+            if column_index % 37 == 0 and column_index > 0:
+                narrow_gap = max(3, gap - 1)
+
+                for cell in range(0, low):
+                    self.add_block(
+                        x + step * 0.5,
+                        cell,
+                    )
+
+                for cell in range(
+                    low + narrow_gap,
+                    SHIP_CELLS,
+                ):
+                    self.add_block(
+                        x + step * 0.5,
+                        cell,
+                    )
+
+            x += step
+            column_index += 1
     # ---------------------------------------------------------
     # Волна
     # ---------------------------------------------------------
@@ -496,15 +565,15 @@ class LevelBuilder:
         if last_x <= first_x:
             return
 
-            # Нижняя граница прохода в клетках.
+        # Нижняя граница прохода в клетках.
         min_low = 2
         max_low = max(min_low, SHIP_CELLS - gap - 2)
 
-            # Начальная и конечная высота прохода.
+        # Начальная и конечная высота прохода.
         current_low = self.rng.randint(min_low, max_low)
         target_low = current_low
 
-            # Меняем направление коридора через несколько колонн.
+        # Меняем направление коридора через несколько колонн.
         change_after = self.rng.randint(3, 6)
         columns_since_change = 0
 
@@ -526,7 +595,7 @@ class LevelBuilder:
                 columns_since_change = 0
                 change_after = self.rng.randint(3, 6)
 
-                # Плавное изменение высоты.
+            # Плавное изменение высоты.
             if current_low < target_low:
                 current_low += 1
             elif current_low > target_low:
@@ -535,18 +604,16 @@ class LevelBuilder:
             low = current_low
             upper_start = low + gap
 
-                # Нижняя стена. Первая клетка оставляет небольшой
-                # зазор над полом.
-            for cell in range(1, low):
+            # Нижняя стена начинается непосредственно от пола.
+            for cell in range(0, low):
                 self.add_block(x, cell)
 
             # Верхняя стена.
-            for cell in range(upper_start, SHIP_CELLS + 1):
+            for cell in range(low + gap, SHIP_CELLS + 1):
                 self.add_block(x, cell)
 
             # Соседние колонны стоят вплотную друг к другу.
             x += BLOCK
-
     # ---------------------------------------------------------
     # Шар
     # ---------------------------------------------------------
@@ -760,7 +827,6 @@ class LevelBuilder:
                 self.add_spike(
                     x + BLOCK * (count + 1),
                 )
-
     # ---------------------------------------------------------
     # Перевёрнутая гравитация
     # ---------------------------------------------------------
