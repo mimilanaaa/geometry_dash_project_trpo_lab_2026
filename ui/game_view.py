@@ -224,6 +224,12 @@ class GameView(arcade.View):
     def ground_y(self):
         return self.window.height * GROUND_SCREEN_Y / BASE_HEIGHT
 
+    def player_x(self):
+        return self.window.width * PLAYER_SCREEN_X / BASE_WIDTH
+
+    def ground_y(self):
+        return self.window.height * GROUND_SCREEN_Y / BASE_HEIGHT
+
     def to_screen(self, x, y):
         s = self.session
         return x - s.player.x + self.player_x(), y - s.floor + self.ground_y()

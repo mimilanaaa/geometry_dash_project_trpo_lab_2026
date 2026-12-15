@@ -1,0 +1,67 @@
+diff --git a/ui/screens.py b/ui/screens.py
+index b716116..7772d84 100644
+--- a/ui/screens.py
++++ b/ui/screens.py
+@@ -3,6 +3,7 @@ import arcade
+ from ui import theme
+ from ui import settings
+ from ui import fx
++from ui import scale as ui_scale
+ from ui import form_view
+ from ui import object_view
+ from ui import sounds
+@@ -316,7 +317,7 @@ class CompleteView(BaseView):
+         cy = self.window.height / 2
+         for i, b in enumerate(self.menu.buttons):
+             b.x = cx
+-            b.y = cy - 120 - i * 62
++            b.y = cy - (120 + i * 62) * ui_scale.factor
+ 
+     def on_update(self, delta_time):
+         super().on_update(delta_time)
+@@ -404,12 +405,13 @@ class SettingsView(BaseView):
+ 
+     def layout(self):
+         buttons = self.menu.buttons
+-        total = sum(b.w for b in buttons) + 20 * (len(buttons) - 1)
++        # кнопки рисуются с масштабом окна, поэтому и раскладываем по их реальной ширине
++        total = sum(b.w * ui_scale.factor for b in buttons) + 20 * (len(buttons) - 1)
+         x = self.window.width / 2 - total / 2
+         for b in buttons:
+-            b.x = x + b.w / 2
++            b.x = x + b.w * ui_scale.factor / 2
+             b.y = self.row_y(len(self.rows) - 1) - 90
+-            x += b.w + 20
++            x += b.w * ui_scale.factor + 20
+ 
+     def row_y(self, i):
+         return self.window.height / 2 + 150 - i * 66
+diff --git a/ui/track_screen.py b/ui/track_screen.py
+index c0a894a..b66af67 100644
+--- a/ui/track_screen.py
++++ b/ui/track_screen.py
+@@ -7,6 +7,7 @@ import arcade
+ from ui import theme
+ from ui import settings
+ from ui import fx
++from ui import scale as ui_scale
+ from ui import library
+ from ui import records
+ from ui import sounds
+@@ -111,14 +112,14 @@ class TrackLoadView(arcade.View):
+         for b in row:
+             if not hasattr(b, "base_w"):
+                 b.base_w = b.w
+-        widths = {b: b.base_w for b in row}
++        widths = {b: b.base_w * ui_scale.factor for b in row}
+         total = sum(widths.values()) + 20 * (len(row) - 1)
+         k = min(1.0, (w - 60 - 20 * (len(row) - 1)) / max(1, total - 20 * (len(row) - 1)))
+         total = sum(widths.values()) * k + 20 * (len(row) - 1)
+         x = w / 2 - total / 2
+         for b in row:
+             bw = widths[b] * k
+-            b.w = bw
++            b.w = bw / ui_scale.factor
+             b.x = x + bw / 2
+             b.y = 96
+             x += bw + 20

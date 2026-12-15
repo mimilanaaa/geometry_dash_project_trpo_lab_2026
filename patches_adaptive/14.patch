@@ -1,0 +1,2659 @@
+diff --git "a/levels/prepared/bad_times_imael_angel_30_\321\201\320\265\320\272/normal.json" "b/levels/prepared/bad_times_imael_angel_30_\321\201\320\265\320\272/normal.json"
+new file mode 100644
+index 0000000..60ef4a7
+--- /dev/null
++++ "b/levels/prepared/bad_times_imael_angel_30_\321\201\320\265\320\272/normal.json"
+@@ -0,0 +1,2652 @@
++{
++    "name": "Auto_bad_times_imael_angel_30_сек_normal",
++    "bpm": 107.666015625,
++    "duration": 30.01469387755102,
++    "author": "Musically Geometry Generator",
++    "track_name": "bad_times_imael_angel_30_сек.mp3",
++    "track_hash": "3afd1acf8623cc7f419937f4fd496f0f4eb990450abc78a5f4f17f9c37cb0263",
++    "obstacles": [
++        {
++            "x": 1100.0,
++            "y": 100.0,
++            "time": 2.2,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 1525.0000000000002,
++            "y": 100.0,
++            "time": 3.0500000000000003,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 1562.5000000000002,
++            "y": 100.0,
++            "time": 3.1250000000000004,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 1950.0000000000002,
++            "y": 100.0,
++            "time": 3.9000000000000004,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 1987.5000000000002,
++            "y": 100.0,
++            "time": 3.9750000000000005,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 2375.0,
++            "y": 100.0,
++            "time": 4.75,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 2800.0,
++            "y": 100.0,
++            "time": 5.6,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 2837.5,
++            "y": 100.0,
++            "time": 5.675,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 3224.9999999999995,
++            "y": 100.0,
++            "time": 6.449999999999999,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 3649.9999999999995,
++            "y": 100.0,
++            "time": 7.299999999999999,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 3687.4999999999995,
++            "y": 100.0,
++            "time": 7.374999999999999,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 4074.999999999999,
++            "y": 100.0,
++            "time": 8.149999999999999,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 4112.499999999999,
++            "y": 100.0,
++            "time": 8.224999999999998,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 4499.999999999999,
++            "y": 100.0,
++            "time": 8.999999999999998,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 5650.0,
++            "y": 100.0,
++            "time": 11.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5650.0,
++            "y": 150.0,
++            "time": 11.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5650.0,
++            "y": 550.0,
++            "time": 11.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5650.0,
++            "y": 600.0,
++            "time": 11.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5690.0,
++            "y": 100.0,
++            "time": 11.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5690.0,
++            "y": 150.0,
++            "time": 11.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5690.0,
++            "y": 550.0,
++            "time": 11.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5690.0,
++            "y": 600.0,
++            "time": 11.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5730.0,
++            "y": 100.0,
++            "time": 11.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5730.0,
++            "y": 150.0,
++            "time": 11.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5730.0,
++            "y": 550.0,
++            "time": 11.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5730.0,
++            "y": 600.0,
++            "time": 11.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5770.0,
++            "y": 100.0,
++            "time": 11.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5770.0,
++            "y": 150.0,
++            "time": 11.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5770.0,
++            "y": 550.0,
++            "time": 11.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5770.0,
++            "y": 600.0,
++            "time": 11.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5810.0,
++            "y": 100.0,
++            "time": 11.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5810.0,
++            "y": 150.0,
++            "time": 11.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5810.0,
++            "y": 550.0,
++            "time": 11.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5810.0,
++            "y": 600.0,
++            "time": 11.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5850.0,
++            "y": 100.0,
++            "time": 11.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5850.0,
++            "y": 150.0,
++            "time": 11.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5850.0,
++            "y": 550.0,
++            "time": 11.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5850.0,
++            "y": 600.0,
++            "time": 11.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5890.0,
++            "y": 100.0,
++            "time": 11.78,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5890.0,
++            "y": 150.0,
++            "time": 11.78,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5890.0,
++            "y": 550.0,
++            "time": 11.78,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5890.0,
++            "y": 600.0,
++            "time": 11.78,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5930.0,
++            "y": 100.0,
++            "time": 11.86,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5930.0,
++            "y": 150.0,
++            "time": 11.86,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5930.0,
++            "y": 550.0,
++            "time": 11.86,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5930.0,
++            "y": 600.0,
++            "time": 11.86,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5970.0,
++            "y": 100.0,
++            "time": 11.94,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5970.0,
++            "y": 150.0,
++            "time": 11.94,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5970.0,
++            "y": 550.0,
++            "time": 11.94,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 5970.0,
++            "y": 600.0,
++            "time": 11.94,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6010.0,
++            "y": 100.0,
++            "time": 12.02,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6010.0,
++            "y": 150.0,
++            "time": 12.02,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6010.0,
++            "y": 550.0,
++            "time": 12.02,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6010.0,
++            "y": 600.0,
++            "time": 12.02,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6050.0,
++            "y": 100.0,
++            "time": 12.1,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6050.0,
++            "y": 150.0,
++            "time": 12.1,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6050.0,
++            "y": 550.0,
++            "time": 12.1,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6050.0,
++            "y": 600.0,
++            "time": 12.1,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6090.0,
++            "y": 100.0,
++            "time": 12.18,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6090.0,
++            "y": 150.0,
++            "time": 12.18,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6090.0,
++            "y": 500.0,
++            "time": 12.18,
++            "type": "spike",
++            "properties": {
++                "flip": true
++            }
++        },
++        {
++            "x": 6090.0,
++            "y": 550.0,
++            "time": 12.18,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6090.0,
++            "y": 600.0,
++            "time": 12.18,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6130.0,
++            "y": 100.0,
++            "time": 12.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6130.0,
++            "y": 150.0,
++            "time": 12.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6130.0,
++            "y": 550.0,
++            "time": 12.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6130.0,
++            "y": 600.0,
++            "time": 12.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6170.0,
++            "y": 100.0,
++            "time": 12.34,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6170.0,
++            "y": 150.0,
++            "time": 12.34,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6170.0,
++            "y": 550.0,
++            "time": 12.34,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6170.0,
++            "y": 600.0,
++            "time": 12.34,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6210.0,
++            "y": 100.0,
++            "time": 12.42,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6210.0,
++            "y": 150.0,
++            "time": 12.42,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6210.0,
++            "y": 550.0,
++            "time": 12.42,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6210.0,
++            "y": 600.0,
++            "time": 12.42,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6250.0,
++            "y": 100.0,
++            "time": 12.5,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6250.0,
++            "y": 150.0,
++            "time": 12.5,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6250.0,
++            "y": 200.0,
++            "time": 12.5,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6250.0,
++            "y": 600.0,
++            "time": 12.5,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6290.0,
++            "y": 100.0,
++            "time": 12.58,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6290.0,
++            "y": 150.0,
++            "time": 12.58,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6290.0,
++            "y": 200.0,
++            "time": 12.58,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6290.0,
++            "y": 600.0,
++            "time": 12.58,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6330.0,
++            "y": 100.0,
++            "time": 12.66,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6330.0,
++            "y": 150.0,
++            "time": 12.66,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6330.0,
++            "y": 200.0,
++            "time": 12.66,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6330.0,
++            "y": 600.0,
++            "time": 12.66,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6370.0,
++            "y": 100.0,
++            "time": 12.74,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6370.0,
++            "y": 150.0,
++            "time": 12.74,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6370.0,
++            "y": 200.0,
++            "time": 12.74,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6370.0,
++            "y": 600.0,
++            "time": 12.74,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6410.0,
++            "y": 100.0,
++            "time": 12.82,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6410.0,
++            "y": 150.0,
++            "time": 12.82,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6410.0,
++            "y": 200.0,
++            "time": 12.82,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6410.0,
++            "y": 600.0,
++            "time": 12.82,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6450.0,
++            "y": 100.0,
++            "time": 12.9,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6450.0,
++            "y": 150.0,
++            "time": 12.9,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6450.0,
++            "y": 200.0,
++            "time": 12.9,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6450.0,
++            "y": 600.0,
++            "time": 12.9,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6490.0,
++            "y": 100.0,
++            "time": 12.98,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6490.0,
++            "y": 150.0,
++            "time": 12.98,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6490.0,
++            "y": 550.0,
++            "time": 12.98,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6490.0,
++            "y": 600.0,
++            "time": 12.98,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6530.0,
++            "y": 100.0,
++            "time": 13.06,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6530.0,
++            "y": 150.0,
++            "time": 13.06,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6530.0,
++            "y": 200.0,
++            "time": 13.06,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 6530.0,
++            "y": 550.0,
++            "time": 13.06,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6530.0,
++            "y": 600.0,
++            "time": 13.06,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6570.0,
++            "y": 100.0,
++            "time": 13.14,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6570.0,
++            "y": 150.0,
++            "time": 13.14,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6570.0,
++            "y": 550.0,
++            "time": 13.14,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6570.0,
++            "y": 600.0,
++            "time": 13.14,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6610.0,
++            "y": 100.0,
++            "time": 13.22,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6610.0,
++            "y": 150.0,
++            "time": 13.22,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6610.0,
++            "y": 550.0,
++            "time": 13.22,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6610.0,
++            "y": 600.0,
++            "time": 13.22,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6650.0,
++            "y": 100.0,
++            "time": 13.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6650.0,
++            "y": 150.0,
++            "time": 13.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6650.0,
++            "y": 550.0,
++            "time": 13.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6650.0,
++            "y": 600.0,
++            "time": 13.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6690.0,
++            "y": 100.0,
++            "time": 13.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6690.0,
++            "y": 150.0,
++            "time": 13.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6690.0,
++            "y": 550.0,
++            "time": 13.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6690.0,
++            "y": 600.0,
++            "time": 13.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6730.0,
++            "y": 100.0,
++            "time": 13.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6730.0,
++            "y": 150.0,
++            "time": 13.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6730.0,
++            "y": 550.0,
++            "time": 13.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6730.0,
++            "y": 600.0,
++            "time": 13.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6770.0,
++            "y": 100.0,
++            "time": 13.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6770.0,
++            "y": 150.0,
++            "time": 13.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6770.0,
++            "y": 550.0,
++            "time": 13.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6770.0,
++            "y": 600.0,
++            "time": 13.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6810.0,
++            "y": 100.0,
++            "time": 13.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6810.0,
++            "y": 150.0,
++            "time": 13.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6810.0,
++            "y": 550.0,
++            "time": 13.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6810.0,
++            "y": 600.0,
++            "time": 13.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6850.0,
++            "y": 100.0,
++            "time": 13.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6850.0,
++            "y": 150.0,
++            "time": 13.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6850.0,
++            "y": 550.0,
++            "time": 13.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6850.0,
++            "y": 600.0,
++            "time": 13.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6890.0,
++            "y": 100.0,
++            "time": 13.78,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6890.0,
++            "y": 150.0,
++            "time": 13.78,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6890.0,
++            "y": 550.0,
++            "time": 13.78,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6890.0,
++            "y": 600.0,
++            "time": 13.78,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6930.0,
++            "y": 100.0,
++            "time": 13.86,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6930.0,
++            "y": 150.0,
++            "time": 13.86,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6930.0,
++            "y": 550.0,
++            "time": 13.86,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6930.0,
++            "y": 600.0,
++            "time": 13.86,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6970.0,
++            "y": 100.0,
++            "time": 13.94,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6970.0,
++            "y": 150.0,
++            "time": 13.94,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6970.0,
++            "y": 500.0,
++            "time": 13.94,
++            "type": "spike",
++            "properties": {
++                "flip": true
++            }
++        },
++        {
++            "x": 6970.0,
++            "y": 550.0,
++            "time": 13.94,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 6970.0,
++            "y": 600.0,
++            "time": 13.94,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7010.0,
++            "y": 100.0,
++            "time": 14.02,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7010.0,
++            "y": 150.0,
++            "time": 14.02,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7010.0,
++            "y": 550.0,
++            "time": 14.02,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7010.0,
++            "y": 600.0,
++            "time": 14.02,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7050.0,
++            "y": 100.0,
++            "time": 14.1,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7050.0,
++            "y": 150.0,
++            "time": 14.1,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7050.0,
++            "y": 550.0,
++            "time": 14.1,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7050.0,
++            "y": 600.0,
++            "time": 14.1,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7090.0,
++            "y": 100.0,
++            "time": 14.18,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7090.0,
++            "y": 150.0,
++            "time": 14.18,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7090.0,
++            "y": 550.0,
++            "time": 14.18,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7090.0,
++            "y": 600.0,
++            "time": 14.18,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7130.0,
++            "y": 100.0,
++            "time": 14.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7130.0,
++            "y": 150.0,
++            "time": 14.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7130.0,
++            "y": 550.0,
++            "time": 14.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7130.0,
++            "y": 600.0,
++            "time": 14.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7150.0,
++            "y": 100.0,
++            "time": 14.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7150.0,
++            "y": 150.0,
++            "time": 14.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7150.0,
++            "y": 500.0,
++            "time": 14.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7150.0,
++            "y": 550.0,
++            "time": 14.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7150.0,
++            "y": 600.0,
++            "time": 14.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7170.0,
++            "y": 100.0,
++            "time": 14.34,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7170.0,
++            "y": 150.0,
++            "time": 14.34,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7170.0,
++            "y": 550.0,
++            "time": 14.34,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7170.0,
++            "y": 600.0,
++            "time": 14.34,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7210.0,
++            "y": 100.0,
++            "time": 14.42,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7210.0,
++            "y": 150.0,
++            "time": 14.42,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7210.0,
++            "y": 550.0,
++            "time": 14.42,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7210.0,
++            "y": 600.0,
++            "time": 14.42,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7250.0,
++            "y": 100.0,
++            "time": 14.5,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7250.0,
++            "y": 150.0,
++            "time": 14.5,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7250.0,
++            "y": 550.0,
++            "time": 14.5,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7250.0,
++            "y": 600.0,
++            "time": 14.5,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7290.0,
++            "y": 100.0,
++            "time": 14.58,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7290.0,
++            "y": 150.0,
++            "time": 14.58,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7290.0,
++            "y": 550.0,
++            "time": 14.58,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7290.0,
++            "y": 600.0,
++            "time": 14.58,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7330.0,
++            "y": 100.0,
++            "time": 14.66,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7330.0,
++            "y": 150.0,
++            "time": 14.66,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7330.0,
++            "y": 550.0,
++            "time": 14.66,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7330.0,
++            "y": 600.0,
++            "time": 14.66,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7370.0,
++            "y": 100.0,
++            "time": 14.74,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7370.0,
++            "y": 150.0,
++            "time": 14.74,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7370.0,
++            "y": 550.0,
++            "time": 14.74,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7370.0,
++            "y": 600.0,
++            "time": 14.74,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7410.0,
++            "y": 100.0,
++            "time": 14.82,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7410.0,
++            "y": 150.0,
++            "time": 14.82,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7410.0,
++            "y": 200.0,
++            "time": 14.82,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 7410.0,
++            "y": 550.0,
++            "time": 14.82,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7410.0,
++            "y": 600.0,
++            "time": 14.82,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7450.0,
++            "y": 100.0,
++            "time": 14.9,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7450.0,
++            "y": 150.0,
++            "time": 14.9,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7450.0,
++            "y": 550.0,
++            "time": 14.9,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7450.0,
++            "y": 600.0,
++            "time": 14.9,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7490.0,
++            "y": 100.0,
++            "time": 14.98,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7490.0,
++            "y": 150.0,
++            "time": 14.98,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7490.0,
++            "y": 550.0,
++            "time": 14.98,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7490.0,
++            "y": 600.0,
++            "time": 14.98,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7530.0,
++            "y": 100.0,
++            "time": 15.06,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7530.0,
++            "y": 150.0,
++            "time": 15.06,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7530.0,
++            "y": 550.0,
++            "time": 15.06,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7530.0,
++            "y": 600.0,
++            "time": 15.06,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7570.0,
++            "y": 100.0,
++            "time": 15.14,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7570.0,
++            "y": 150.0,
++            "time": 15.14,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7570.0,
++            "y": 550.0,
++            "time": 15.14,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7570.0,
++            "y": 600.0,
++            "time": 15.14,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7610.0,
++            "y": 100.0,
++            "time": 15.22,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7610.0,
++            "y": 150.0,
++            "time": 15.22,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7610.0,
++            "y": 550.0,
++            "time": 15.22,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7610.0,
++            "y": 600.0,
++            "time": 15.22,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7650.0,
++            "y": 100.0,
++            "time": 15.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7650.0,
++            "y": 150.0,
++            "time": 15.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7650.0,
++            "y": 550.0,
++            "time": 15.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7650.0,
++            "y": 600.0,
++            "time": 15.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7690.0,
++            "y": 100.0,
++            "time": 15.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7690.0,
++            "y": 150.0,
++            "time": 15.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7690.0,
++            "y": 550.0,
++            "time": 15.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7690.0,
++            "y": 600.0,
++            "time": 15.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7730.0,
++            "y": 100.0,
++            "time": 15.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7730.0,
++            "y": 150.0,
++            "time": 15.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7730.0,
++            "y": 550.0,
++            "time": 15.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7730.0,
++            "y": 600.0,
++            "time": 15.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7770.0,
++            "y": 100.0,
++            "time": 15.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7770.0,
++            "y": 150.0,
++            "time": 15.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7770.0,
++            "y": 550.0,
++            "time": 15.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7770.0,
++            "y": 600.0,
++            "time": 15.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7810.0,
++            "y": 100.0,
++            "time": 15.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7810.0,
++            "y": 150.0,
++            "time": 15.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7810.0,
++            "y": 550.0,
++            "time": 15.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7810.0,
++            "y": 600.0,
++            "time": 15.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7850.0,
++            "y": 100.0,
++            "time": 15.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7850.0,
++            "y": 150.0,
++            "time": 15.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7850.0,
++            "y": 500.0,
++            "time": 15.7,
++            "type": "spike",
++            "properties": {
++                "flip": true
++            }
++        },
++        {
++            "x": 7850.0,
++            "y": 550.0,
++            "time": 15.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7850.0,
++            "y": 600.0,
++            "time": 15.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7890.0,
++            "y": 100.0,
++            "time": 15.78,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7890.0,
++            "y": 150.0,
++            "time": 15.78,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7890.0,
++            "y": 550.0,
++            "time": 15.78,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7890.0,
++            "y": 600.0,
++            "time": 15.78,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7930.0,
++            "y": 100.0,
++            "time": 15.86,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7930.0,
++            "y": 150.0,
++            "time": 15.86,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7930.0,
++            "y": 550.0,
++            "time": 15.86,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7930.0,
++            "y": 600.0,
++            "time": 15.86,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7970.0,
++            "y": 100.0,
++            "time": 15.94,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7970.0,
++            "y": 150.0,
++            "time": 15.94,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7970.0,
++            "y": 550.0,
++            "time": 15.94,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 7970.0,
++            "y": 600.0,
++            "time": 15.94,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8010.0,
++            "y": 100.0,
++            "time": 16.02,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8010.0,
++            "y": 150.0,
++            "time": 16.02,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8010.0,
++            "y": 550.0,
++            "time": 16.02,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8010.0,
++            "y": 600.0,
++            "time": 16.02,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8050.0,
++            "y": 100.0,
++            "time": 16.1,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8050.0,
++            "y": 150.0,
++            "time": 16.1,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8050.0,
++            "y": 550.0,
++            "time": 16.1,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8050.0,
++            "y": 600.0,
++            "time": 16.1,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8090.0,
++            "y": 100.0,
++            "time": 16.18,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8090.0,
++            "y": 150.0,
++            "time": 16.18,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8090.0,
++            "y": 550.0,
++            "time": 16.18,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8090.0,
++            "y": 600.0,
++            "time": 16.18,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8130.0,
++            "y": 100.0,
++            "time": 16.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8130.0,
++            "y": 150.0,
++            "time": 16.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8130.0,
++            "y": 550.0,
++            "time": 16.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8130.0,
++            "y": 600.0,
++            "time": 16.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8170.0,
++            "y": 100.0,
++            "time": 16.34,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8170.0,
++            "y": 150.0,
++            "time": 16.34,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8170.0,
++            "y": 550.0,
++            "time": 16.34,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8170.0,
++            "y": 600.0,
++            "time": 16.34,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8210.0,
++            "y": 100.0,
++            "time": 16.42,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8210.0,
++            "y": 150.0,
++            "time": 16.42,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8210.0,
++            "y": 550.0,
++            "time": 16.42,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8210.0,
++            "y": 600.0,
++            "time": 16.42,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8250.0,
++            "y": 100.0,
++            "time": 16.5,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8250.0,
++            "y": 150.0,
++            "time": 16.5,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8250.0,
++            "y": 550.0,
++            "time": 16.5,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8250.0,
++            "y": 600.0,
++            "time": 16.5,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8290.0,
++            "y": 100.0,
++            "time": 16.58,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8290.0,
++            "y": 150.0,
++            "time": 16.58,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8290.0,
++            "y": 200.0,
++            "time": 16.58,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 8290.0,
++            "y": 550.0,
++            "time": 16.58,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8290.0,
++            "y": 600.0,
++            "time": 16.58,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8330.0,
++            "y": 100.0,
++            "time": 16.66,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8330.0,
++            "y": 150.0,
++            "time": 16.66,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8330.0,
++            "y": 550.0,
++            "time": 16.66,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8330.0,
++            "y": 600.0,
++            "time": 16.66,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8370.0,
++            "y": 100.0,
++            "time": 16.74,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8370.0,
++            "y": 150.0,
++            "time": 16.74,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8370.0,
++            "y": 550.0,
++            "time": 16.74,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8370.0,
++            "y": 600.0,
++            "time": 16.74,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8410.0,
++            "y": 100.0,
++            "time": 16.82,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8410.0,
++            "y": 150.0,
++            "time": 16.82,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8410.0,
++            "y": 550.0,
++            "time": 16.82,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8410.0,
++            "y": 600.0,
++            "time": 16.82,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8450.0,
++            "y": 100.0,
++            "time": 16.9,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8450.0,
++            "y": 150.0,
++            "time": 16.9,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8450.0,
++            "y": 550.0,
++            "time": 16.9,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8450.0,
++            "y": 600.0,
++            "time": 16.9,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8490.0,
++            "y": 100.0,
++            "time": 16.98,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8490.0,
++            "y": 150.0,
++            "time": 16.98,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8490.0,
++            "y": 550.0,
++            "time": 16.98,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8490.0,
++            "y": 600.0,
++            "time": 16.98,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8530.0,
++            "y": 100.0,
++            "time": 17.06,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8530.0,
++            "y": 150.0,
++            "time": 17.06,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8530.0,
++            "y": 550.0,
++            "time": 17.06,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8530.0,
++            "y": 600.0,
++            "time": 17.06,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8570.0,
++            "y": 100.0,
++            "time": 17.14,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8570.0,
++            "y": 150.0,
++            "time": 17.14,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8570.0,
++            "y": 550.0,
++            "time": 17.14,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8570.0,
++            "y": 600.0,
++            "time": 17.14,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8610.0,
++            "y": 100.0,
++            "time": 17.22,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8610.0,
++            "y": 150.0,
++            "time": 17.22,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8610.0,
++            "y": 550.0,
++            "time": 17.22,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8610.0,
++            "y": 600.0,
++            "time": 17.22,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8630.0,
++            "y": 100.0,
++            "time": 17.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8630.0,
++            "y": 150.0,
++            "time": 17.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8630.0,
++            "y": 500.0,
++            "time": 17.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8630.0,
++            "y": 550.0,
++            "time": 17.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8630.0,
++            "y": 600.0,
++            "time": 17.26,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8650.0,
++            "y": 100.0,
++            "time": 17.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8650.0,
++            "y": 150.0,
++            "time": 17.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8650.0,
++            "y": 200.0,
++            "time": 17.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8650.0,
++            "y": 600.0,
++            "time": 17.3,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8690.0,
++            "y": 100.0,
++            "time": 17.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8690.0,
++            "y": 150.0,
++            "time": 17.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8690.0,
++            "y": 200.0,
++            "time": 17.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8690.0,
++            "y": 600.0,
++            "time": 17.38,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8730.0,
++            "y": 100.0,
++            "time": 17.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8730.0,
++            "y": 150.0,
++            "time": 17.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8730.0,
++            "y": 200.0,
++            "time": 17.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8730.0,
++            "y": 550.0,
++            "time": 17.46,
++            "type": "spike",
++            "properties": {
++                "flip": true
++            }
++        },
++        {
++            "x": 8730.0,
++            "y": 600.0,
++            "time": 17.46,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8770.0,
++            "y": 100.0,
++            "time": 17.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8770.0,
++            "y": 150.0,
++            "time": 17.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8770.0,
++            "y": 200.0,
++            "time": 17.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8770.0,
++            "y": 600.0,
++            "time": 17.54,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8810.0,
++            "y": 100.0,
++            "time": 17.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8810.0,
++            "y": 150.0,
++            "time": 17.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8810.0,
++            "y": 200.0,
++            "time": 17.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8810.0,
++            "y": 600.0,
++            "time": 17.62,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8850.0,
++            "y": 100.0,
++            "time": 17.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8850.0,
++            "y": 150.0,
++            "time": 17.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8850.0,
++            "y": 200.0,
++            "time": 17.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 8850.0,
++            "y": 600.0,
++            "time": 17.7,
++            "type": "block",
++            "properties": {}
++        },
++        {
++            "x": 9600.0,
++            "y": 100.0,
++            "time": 19.2,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 10025.0,
++            "y": 100.0,
++            "time": 20.05,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 10450.000000000002,
++            "y": 100.0,
++            "time": 20.900000000000002,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 10875.000000000002,
++            "y": 100.0,
++            "time": 21.750000000000004,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 10912.500000000002,
++            "y": 100.0,
++            "time": 21.825000000000003,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 11300.000000000002,
++            "y": 100.0,
++            "time": 22.600000000000005,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 11772.51700680272,
++            "y": 100.0,
++            "time": 23.54503401360544,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 12150.000000000004,
++            "y": 100.0,
++            "time": 24.300000000000008,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 12187.500000000004,
++            "y": 100.0,
++            "time": 24.375000000000007,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 12637.460317460316,
++            "y": 100.0,
++            "time": 25.274920634920633,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 12674.960317460316,
++            "y": 100.0,
++            "time": 25.349920634920633,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 13425.000000000005,
++            "y": 100.0,
++            "time": 26.850000000000012,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 13462.500000000005,
++            "y": 100.0,
++            "time": 26.92500000000001,
++            "type": "spike",
++            "properties": {}
++        },
++        {
++            "x": 13792.65306122449,
++            "y": 100.0,
++            "time": 27.58530612244898,
++            "type": "spike",
++            "properties": {}
++        }
++    ],
++    "portals": [
++        {
++            "x": 5250.0,
++            "y": 300.0,
++            "time": 10.5,
++            "target_form": "cube",
++            "speed_multiplier": 1.0,
++            "type": "gravity_normal"
++        },
++        {
++            "x": 5250.0,
++            "y": 300.0,
++            "time": 10.5,
++            "target_form": "ship",
++            "speed_multiplier": 1.0,
++            "type": "form"
++        },
++        {
++            "x": 9250.0,
++            "y": 300.0,
++            "time": 18.5,
++            "target_form": "cube",
++            "speed_multiplier": 1.0,
++            "type": "gravity_normal"
++        },
++        {
++            "x": 9250.0,
++            "y": 300.0,
++            "time": 18.5,
++            "target_form": "cube",
++            "speed_multiplier": 1.0,
++            "type": "form"
++        }
++    ],
++    "sections": [
++        {
++            "kind": "cube",
++            "start": 1.5,
++            "end": 10.5
++        },
++        {
++            "kind": "ship",
++            "start": 10.5,
++            "end": 18.5
++        },
++        {
++            "kind": "cube",
++            "start": 18.5,
++            "end": 29.01469387755102
++        }
++    ]
++}
+\ No newline at end of file

@@ -1,0 +1,86 @@
+diff --git a/ui/game_view.py b/ui/game_view.py
+index 4d9e504..a01a9eb 100644
+--- a/ui/game_view.py
++++ b/ui/game_view.py
+@@ -17,8 +17,12 @@ from core.game_loop import GameSession
+ from core.player import form_class
+ from music.loader import TrackPlayer
+ 
++# опорный размер, от которого считаются позиции: на других экранах мир растягивается
++BASE_WIDTH = 1280
++BASE_HEIGHT = 720
+ PLAYER_SCREEN_X = 320
+ GROUND_SCREEN_Y = 110
++
+ PORTAL_SIZE = 110
+ JUMP_KEYS = (arcade.key.SPACE, arcade.key.UP, arcade.key.W)
+ DEATH_DELAY = 0.7
+@@ -226,9 +230,15 @@ class GameView(arcade.View):
+ 
+     # --- отрисовка ---
+ 
++    def player_x(self):
++        return self.window.width * PLAYER_SCREEN_X / BASE_WIDTH
++
++    def ground_y(self):
++        return self.window.height * GROUND_SCREEN_Y / BASE_HEIGHT
++
+     def to_screen(self, x, y):
+         s = self.session
+-        return x - s.player.x + PLAYER_SCREEN_X, y - s.floor + GROUND_SCREEN_Y
++        return x - s.player.x + self.player_x(), y - s.floor + self.ground_y()
+ 
+     def on_draw(self):
+         self.clear()
+@@ -240,35 +250,35 @@ class GameView(arcade.View):
+         w = self.window.width
+         h = self.window.height
+ 
+-        ceil_y = s.ceiling - s.floor + GROUND_SCREEN_Y
++        ceil_y = s.ceiling - s.floor + self.ground_y()
+         for start, end in s.ceiling_spans:
+             left = max(0, self.to_screen(start, 0)[0])
+             right = min(w, self.to_screen(end, 0)[0])
+             if left < right:
+                 object_view.draw_ceiling(left, right, ceil_y, h)
+-        object_view.draw_ground(w, GROUND_SCREEN_Y, p.x)
++        object_view.draw_ground(w, self.ground_y(), p.x)
+         if t["fx"] and self.window.current_view is self:
+             # как в Geometry Dash: номер попытки висит в мире у старта и уезжает вместе с уровнем
+             ax = self.to_screen(self.start_x + 520, 0)[0]
+             if ax > -400:
+-                fx.label("Попытка " + str(self.attempt), ax, GROUND_SCREEN_Y + 330, 40, anchor_x="center",
++                fx.label("Попытка " + str(self.attempt), ax, self.ground_y() + 330, 40, anchor_x="center",
+                          anchor_y="center")
+ 
+         if self.flash > 0:
+             alpha = int(120 * self.flash / 0.35)
+-            arcade.draw_lrbt_rectangle_filled(0, w, GROUND_SCREEN_Y, h, self.flash_color + (alpha,))
++            arcade.draw_lrbt_rectangle_filled(0, w, self.ground_y(), h, self.flash_color + (alpha,))
+ 
+-        left = p.x - PLAYER_SCREEN_X - physics.BLOCK * 3
++        left = p.x - self.player_x() - physics.BLOCK * 3
+         right = left + w + physics.BLOCK * 6
+         lo = bisect.bisect_left(s.xs, left)
+         hi = bisect.bisect_right(s.xs, right)
+         for obj in s.objects[lo:hi]:
+             sx, sy = self.to_screen(obj.x, obj.y)
+             if obj.kind == "portal":
+-                object_view.draw_portal(sx, GROUND_SCREEN_Y, PORTAL_SIZE, obj.target)
++                object_view.draw_portal(sx, self.ground_y(), PORTAL_SIZE, obj.target)
+             elif obj.kind == "gravity":
+                 if obj.target < 0:
+-                    object_view.draw_portal(sx, GROUND_SCREEN_Y, PORTAL_SIZE, kind="gravity_flip")
++                    object_view.draw_portal(sx, self.ground_y(), PORTAL_SIZE, kind="gravity_flip")
+                 else:
+                     # к голубому порталу игрок подходит вверх ногами, поэтому он висит на потолке
+                     object_view.draw_portal(sx, ceil_y - PORTAL_SIZE * 2.4, PORTAL_SIZE,
+@@ -284,7 +294,7 @@ class GameView(arcade.View):
+             if p.gravity > 0:
+                 height = p.y - s.floor
+                 if height < 200:
+-                    shadow.ground(sx, GROUND_SCREEN_Y + 2, 60 * (1 - height / 300))
++                    shadow.ground(sx, self.ground_y() + 2, 60 * (1 - height / 300))
+             else:
+                 height = s.ceiling - p.y - p.height
+                 if height < 200:

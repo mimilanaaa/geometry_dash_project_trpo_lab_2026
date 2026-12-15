@@ -1,0 +1,26 @@
+diff --git a/tests/test_library.py b/tests/test_library.py
+index a2b5901..47a3132 100644
+--- a/tests/test_library.py
++++ b/tests/test_library.py
+@@ -3,7 +3,7 @@ from ui import library
+ 
+ 
+ def make_level():
+-    return Level.from_json("levels/prepared/ela_peida_funk/easy.json")
++    return Level.from_json("levels/prepared/цуефа_я_тебя_могну/easy.json")
+ 
+ 
+ def test_save_list_load_delete(tmp_path, monkeypatch):
+diff --git a/tests/test_records.py b/tests/test_records.py
+index 3ad0aa5..bf3c18d 100644
+--- a/tests/test_records.py
++++ b/tests/test_records.py
+@@ -3,7 +3,7 @@ from ui import records
+ 
+ 
+ def level(name="normal"):
+-    return Level.from_json("levels/prepared/ela_peida_funk/%s.json" % name)
++    return Level.from_json("levels/prepared/цуефа_я_тебя_могну/%s.json" % name)
+ 
+ 
+ def use_tmp(tmp_path, monkeypatch):

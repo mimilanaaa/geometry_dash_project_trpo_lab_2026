@@ -401,7 +401,7 @@ class SettingsView(BaseView):
 
     def layout(self):
         buttons = self.menu.buttons
-        total = sum(b.w * ui_scale.factor for b in buttons) + 20 * (len(buttons) - 1)
+        total = sum(b.w for b in buttons) + 20 * (len(buttons) - 1)
         x = self.window.width / 2 - total / 2
         for b in buttons:
             b.x = x + b.w * ui_scale.factor / 2

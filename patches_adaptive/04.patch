@@ -1,0 +1,129 @@
+diff --git a/main.py b/main.py
+index 85f1cbb..d9d339c 100644
+--- a/main.py
++++ b/main.py
+@@ -9,6 +9,7 @@ import arcade
+ 
+ from core import blocks
+ from ui import settings
++from ui import scale as ui_scale
+ from ui.hud import Hud
+ from ui.menu import FormSelectView
+ from ui.track_screen import TrackLoadView
+@@ -34,6 +35,9 @@ class App:
+         # игра не обязана занимать весь монитор
+         self.window = arcade.Window(WIDTH, HEIGHT, TITLE, fullscreen=True, resizable=True)
+         self.window.set_minimum_size(960, 540)
++        # шрифты и кнопки масштабируются вместе с окном
++        ui_scale.update(self.window.width, self.window.height)
++        self.window.push_handlers(on_resize=lambda w, h: ui_scale.update(w, h))
+         self.demo = demo
+         self.track_view = None
+         self.track_path = None
+diff --git a/ui/fx.py b/ui/fx.py
+index 723bfb4..168792a 100644
+--- a/ui/fx.py
++++ b/ui/fx.py
+@@ -8,6 +8,7 @@ import numpy as np
+ from PIL import Image, ImageDraw, ImageFilter, ImageFont
+ 
+ from ui import theme
++from ui import scale as ui_scale
+ 
+ 
+ class Cache:
+@@ -192,6 +193,7 @@ def soft_shadow(l, b, w, h, r, alpha=110, spread=16, dy=-10):
+ 
+ def text(value, x, y, color, size, font=None, bold=False, anchor_x="left", anchor_y="baseline",
+          width=None, multiline=False, align="left"):
++    size = size * ui_scale.factor
+     font = font or theme.FONT
+     key = (value, size, font, bold, anchor_x, anchor_y, width, multiline, align)
+ 
+@@ -209,6 +211,7 @@ def text(value, x, y, color, size, font=None, bold=False, anchor_x="left", ancho
+ 
+ 
+ def measure(value, size, font=None, bold=False):
++    size = size * ui_scale.factor
+     font = font or theme.FONT
+     key = ("m", value, size, font, bold)
+     return texts.get(key, lambda: arcade.Text(value, 0, 0, (0, 0, 0), size, font_name=font, bold=bold)).content_width
+@@ -288,6 +291,7 @@ def label_texture(value, size, color, outline, stroke, font, fill_to=None):
+ def label(value, x, y, size, color=(255, 255, 255), outline=(0, 0, 0), anchor_x="left", anchor_y="baseline",
+           alpha=255, stroke=None, font=None, fill_to=None, scale=1.0):
+     """Надпись в стиле Geometry Dash: белая с чёрной обводкой. Возвращает ширину."""
++    size = size * ui_scale.factor
+     if not value:
+         return 0
+     value = plain(value)
+@@ -323,6 +327,7 @@ def plain(value):
+ 
+ 
+ def label_width(value, size, stroke=None, font=None):
++    size = size * ui_scale.factor
+     value = plain(value)
+     if stroke is None:
+         stroke = max(1.5, size * 0.11)
+diff --git a/ui/scale.py b/ui/scale.py
+new file mode 100644
+index 0000000..19f0278
+--- /dev/null
++++ b/ui/scale.py
+@@ -0,0 +1,15 @@
++"""Общий масштаб интерфейса: шрифты и кнопки растягиваются вместе с окном.
++
++Опорный размер — 1280x720. Коэффициент берётся по меньшей стороне, чтобы текст
++и кнопки не вылезали за края на непропорциональном экране.
++"""
++
++BASE_WIDTH = 1280
++BASE_HEIGHT = 720
++factor = 1.0
++
++
++def update(width, height):
++    global factor
++    if width > 0 and height > 0:
++        factor = min(width / BASE_WIDTH, height / BASE_HEIGHT)
+diff --git a/ui/widgets.py b/ui/widgets.py
+index 5315114..f23abcb 100644
+--- a/ui/widgets.py
++++ b/ui/widgets.py
+@@ -1,5 +1,6 @@
+ import arcade
+ from ui import theme
++from ui import scale as ui_scale
+ from ui import fx
+ from ui import form_view
+ from ui import art
+@@ -50,7 +51,7 @@ class Button:
+         self.enabled = True
+ 
+     def contains(self, px, py):
+-        return abs(px - self.x) <= self.w / 2 and abs(py - self.y) <= self.h / 2
++        return abs(px - self.x) <= self.w * ui_scale.factor / 2 and abs(py - self.y) <= self.h * ui_scale.factor / 2
+ 
+     def update(self, dt):
+         target = 1.0 if (self.hot or self.focus) and self.enabled else 0.0
+@@ -80,8 +81,8 @@ class Button:
+             self.draw_arcade(time, k)
+             return
+         scale = 1 - 0.05 * self.press
+-        w = self.w * scale
+-        h = self.h * scale
++        w = self.w * scale * ui_scale.factor
++        h = self.h * scale * ui_scale.factor
+         x = self.x
+         y = self.y - 30 * (1 - k) + 4 * self.hover
+         l = x - w / 2
+@@ -124,8 +125,8 @@ class Button:
+     def draw_arcade(self, time, k):
+         """Основная тема: пухлые кнопки с обводкой, при наведении чуть увеличиваются."""
+         scale = (1 + 0.07 * self.hover - 0.06 * self.press) * (0.85 + 0.15 * fx.ease_out_back(k))
+-        w = self.w * scale
+-        h = self.h * scale
++        w = self.w * scale * ui_scale.factor
++        h = self.h * scale * ui_scale.factor
+         x = self.x
+         y = self.y - 24 * (1 - k)
+         l = x - w / 2
