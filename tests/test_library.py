@@ -3,7 +3,7 @@ from ui import library
 
 
 def make_level():
-    return Level.from_json("levels/prepared/ela_peida_funk/easy.json")
+    return Level.from_json("levels/prepared/цуефа_я_тебя_могну/easy.json")
 
 
 def test_save_list_load_delete(tmp_path, monkeypatch):
