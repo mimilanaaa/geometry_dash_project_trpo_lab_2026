@@ -30,7 +30,10 @@ TITLE = "Musically Geometry"
 class App:
     def __init__(self, demo=False):
         settings.load()
-        self.window = arcade.Window(WIDTH, HEIGHT, TITLE, fullscreen=True)
+        # окно можно растягивать: экраны сами читают размер окна, а в оконном режиме
+        # игра не обязана занимать весь монитор
+        self.window = arcade.Window(WIDTH, HEIGHT, TITLE, fullscreen=True, resizable=True)
+        self.window.set_minimum_size(960, 540)
         self.demo = demo
         self.track_view = None
         self.track_path = None
