@@ -9,7 +9,6 @@ from generator.bot_check import check_level
 from generator.prepared import DIFFICULTIES, PREPARED_DIR, ROOT, list_tracks
 
 LEVELS = [(track, d) for track in list_tracks() for d in track.difficulties()]
-# готовые уровни, начатые не с куба: блок выбранной формы переставлен в начало
 STARTS = [(track, d, form) for track, d in LEVELS for form in forms_in_level(track.load_level(d)) if form != "cube"]
 
 

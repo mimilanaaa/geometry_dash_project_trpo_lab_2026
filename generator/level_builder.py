@@ -42,7 +42,6 @@ INTRO = 1.5
 OUTRO = 1.0
 PORTAL_CLEARANCE = 0.8
 
-# Расстояние между группами препятствий.
 DIFFICULTIES = {
     "easy": {
         "cube_interval": 1.05,
@@ -87,7 +86,6 @@ DIFFICULTIES = {
     },
 }
 
-# Последовательность секций. Она повторяется для длинных треков.
 SECTION_SEQUENCE = [
     ("cube", 9.0),
     ("ship", 8.0),
@@ -99,7 +97,6 @@ SECTION_SEQUENCE = [
     ("cube", 8.0),
 ]
 
-# Максимальный размер группы шипов в клетках.
 PATTERN_LENGTH = {
     "single": 0.0,
     "double": 0.75,
@@ -150,7 +147,6 @@ def make_sections(duration, beats=None):
         kind, length = SECTION_SEQUENCE[index % len(SECTION_SEQUENCE)]
         remaining = end - current
 
-        # Не оставляем слишком короткие секции сложных форм.
         minimum = {
             "ship": 5.0,
             "ball": 5.0,
@@ -221,9 +217,6 @@ class LevelBuilder:
 
         self.used_positions = set()
 
-    # ---------------------------------------------------------
-    # Добавление объектов
-    # ---------------------------------------------------------
 
     def add_obstacle(self, kind, x, y, flip=False):
         x = float(x)
@@ -330,17 +323,12 @@ class LevelBuilder:
             self.add_block_at(x, y)
 
         return y, count
-    # ---------------------------------------------------------
-    # Переходы между секциями
-    # ---------------------------------------------------------
 
     def enter_section(self, kind, start, previous_kind):
         """Ставит порталы на границе секций."""
         if previous_kind is None:
             return
 
-        # После шара гравитация могла измениться.
-        # Перед обычной секцией возвращаем её в нормальное состояние.
         if kind != "upside":
             self.add_gravity_portal(start, inverted=False)
 
@@ -353,9 +341,6 @@ class LevelBuilder:
         if kind == "upside":
             self.add_gravity_portal(start, inverted=True)
 
-    # ---------------------------------------------------------
-    # Куб
-    # ---------------------------------------------------------
 
     def choose_cube_pattern(self):
         patterns = self.cfg["patterns"]
@@ -371,7 +356,6 @@ class LevelBuilder:
 
         pattern = self.choose_cube_pattern()
 
-        # Не разрешаем конструкции выходить за границу секции.
         if section_end is not None:
             pattern_end = (
                 x + PATTERN_LENGTH[pattern] * BLOCK
@@ -399,8 +383,6 @@ class LevelBuilder:
             self.add_spike(x + BLOCK * 0.75)
 
         elif pattern == "triple":
-            # Три шипа стоят компактно.
-            # Это уменьшает общую ширину прыжка.
             self.add_spike(x)
             self.add_spike(x + BLOCK * 0.68)
             self.add_spike(x + BLOCK * 1.36)
@@ -422,9 +404,6 @@ class LevelBuilder:
                 section_end=end,
             )
 
-    # ---------------------------------------------------------
-    # Корабль
-    # ---------------------------------------------------------
 
     def corridor_gate(self, x, low, gap):
         """
@@ -435,11 +414,9 @@ class LevelBuilder:
         Между ними остаётся проход.
         """
 
-        # Нижняя стена — от самого пола.
         for cell in range(0, low):
             self.add_block(x, cell)
 
-        # Верхняя стена — до самого потолка.
         upper_start = low + gap
 
         for cell in range(upper_start, SHIP_CELLS):
@@ -482,7 +459,6 @@ class LevelBuilder:
         while x <= last_x:
             columns_since_change += 1
 
-            # Периодически меняем направление коридора.
             if columns_since_change >= change_after:
                 possible = [
                     value
@@ -496,7 +472,6 @@ class LevelBuilder:
                 columns_since_change = 0
                 change_after = self.rng.randint(5, 9)
 
-            # Плавно перемещаем коридор вверх или вниз.
             if current_low < target_low:
                 current_low += 1
             elif current_low > target_low:
@@ -510,17 +485,13 @@ class LevelBuilder:
                 gap,
             )
 
-            # Дополнительные опасности внутри коридора.
-            # Не ставим их в каждую колонну.
             if column_index > 4 and column_index % 11 == 0:
                 if (column_index // 11) % 2 == 0:
-                    # Шип на верхней границе нижней стены.
                     self.add_spike_at(
                         x,
                         FLOOR_Y + low * BLOCK,
                     )
                 else:
-                    # Шип, свисающий с верхней стены.
                     upper_y = FLOOR_Y + (low + gap) * BLOCK
 
                     self.add_spike_at(
@@ -529,7 +500,6 @@ class LevelBuilder:
                         upside=True,
                     )
 
-            # Редкие участки с дополнительным сужением.
             if column_index % 37 == 0 and column_index > 0:
                 narrow_gap = max(3, gap - 1)
 
@@ -550,9 +520,6 @@ class LevelBuilder:
 
             x += step
             column_index += 1
-    # ---------------------------------------------------------
-    # Волна
-    # ---------------------------------------------------------
 
     def wave_section(self, start, end):
         """Создаёт непрерывный коридор для волны."""
@@ -565,15 +532,12 @@ class LevelBuilder:
         if last_x <= first_x:
             return
 
-        # Нижняя граница прохода в клетках.
         min_low = 2
         max_low = max(min_low, SHIP_CELLS - gap - 2)
 
-        # Начальная и конечная высота прохода.
         current_low = self.rng.randint(min_low, max_low)
         target_low = current_low
 
-        # Меняем направление коридора через несколько колонн.
         change_after = self.rng.randint(3, 6)
         columns_since_change = 0
 
@@ -595,7 +559,6 @@ class LevelBuilder:
                 columns_since_change = 0
                 change_after = self.rng.randint(3, 6)
 
-            # Плавное изменение высоты.
             if current_low < target_low:
                 current_low += 1
             elif current_low > target_low:
@@ -604,19 +567,13 @@ class LevelBuilder:
             low = current_low
             upper_start = low + gap
 
-            # Нижняя стена начинается непосредственно от пола.
             for cell in range(0, low):
                 self.add_block(x, cell)
 
-            # Верхняя стена.
             for cell in range(low + gap, SHIP_CELLS + 1):
                 self.add_block(x, cell)
 
-            # Соседние колонны стоят вплотную друг к другу.
             x += BLOCK
-    # ---------------------------------------------------------
-    # Шар
-    # ---------------------------------------------------------
 
     def ball_section(self, start, end):
         """Секция шара с платформами и чередованием гравитации."""
@@ -650,12 +607,9 @@ class LevelBuilder:
 
             pattern = index % 4
 
-            # 1. Препятствие на полу.
             if pattern == 0:
                 self.add_spike(x)
 
-                # После него — платформа, на которую можно попасть
-                # после перелёта с потолка.
                 platform_x = x + BLOCK * 3
 
                 platform_y, count = self.add_platform(
@@ -670,7 +624,6 @@ class LevelBuilder:
                         platform_y + BLOCK,
                     )
 
-            # 2. Платформа и препятствие сверху.
             elif pattern == 1:
                 platform_y, count = self.add_platform(
                     x,
@@ -684,13 +637,11 @@ class LevelBuilder:
                         platform_y + BLOCK,
                     )
 
-                # Следом — препятствие на потолке.
                 self.add_spike(
                     x + BLOCK * (count + 2),
                     upside=True,
                 )
 
-            # 3. Подвешенная платформа.
             elif pattern == 2:
                 ceiling_y, count = self.add_ceiling_platform(
                     x,
@@ -705,12 +656,10 @@ class LevelBuilder:
                         upside=True,
                     )
 
-                # После платформы — шип снизу.
                 self.add_spike(
                     x + BLOCK * (count + 2),
                 )
 
-            # 4. Чередование нижнего и верхнего препятствия.
             else:
                 self.add_spike(x)
 
@@ -719,7 +668,6 @@ class LevelBuilder:
                     upside=True,
                 )
 
-                # На Normal и Hard добавляем промежуточную платформу.
                 if self.difficulty != "easy":
                     platform_y, count = self.add_platform(
                         x + BLOCK * 6,
@@ -732,9 +680,6 @@ class LevelBuilder:
                             x + BLOCK * (6 + count - 1),
                             platform_y + BLOCK,
                         )
-    # ---------------------------------------------------------
-    # НЛО
-    # ---------------------------------------------------------
 
     def ufo_section(self, start, end):
         """Динамичная секция НЛО с платформами и сериями прыжков."""
@@ -772,15 +717,12 @@ class LevelBuilder:
                 spike_chance = 0.80
                 ceiling_chance = 0.55
 
-            # Платформа.
             platform_y, count = self.add_platform(
                 x,
                 platform_length,
                 platform_cell,
             )
 
-            # Шипы на платформе. Оставляем место для приземления
-            # в начале платформы.
             if self.rng.random() < spike_chance:
                 spike_index = self.rng.randint(
                     1,
@@ -792,13 +734,11 @@ class LevelBuilder:
                     platform_y + BLOCK,
                 )
 
-            # Дополнительный шип на полу перед платформой.
             if self.difficulty != "easy" and index % 2 == 0:
                 self.add_spike(
                     x - BLOCK * 2,
                 )
 
-            # Иногда добавляем потолочную платформу.
             if self.rng.random() < ceiling_chance:
                 ceiling_x = x + count * BLOCK + BLOCK * 2
 
@@ -812,7 +752,6 @@ class LevelBuilder:
                     depth=2,
                 )
 
-                # Шипы под потолочной платформой.
                 if self.rng.random() < 0.65:
                     spike_x = ceiling_x + BLOCK
 
@@ -822,14 +761,10 @@ class LevelBuilder:
                         upside=True,
                     )
 
-            # Дополнительные препятствия между платформами.
             if self.difficulty == "hard" and index % 2 == 0:
                 self.add_spike(
                     x + BLOCK * (count + 1),
                 )
-    # ---------------------------------------------------------
-    # Перевёрнутая гравитация
-    # ---------------------------------------------------------
 
     def upside_section(self, start, end, beats):
         self.cube_section(
@@ -839,9 +774,6 @@ class LevelBuilder:
             upside=True,
         )
 
-    # ---------------------------------------------------------
-    # Сборка уровня
-    # ---------------------------------------------------------
 
     def build(self, beats, duration, name, bpm, track_name, track_hash):
         section_data = make_sections(duration, beats)

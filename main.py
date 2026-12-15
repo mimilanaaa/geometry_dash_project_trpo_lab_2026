@@ -9,6 +9,7 @@ import arcade
 
 from core import blocks
 from ui import settings
+from ui import scale as ui_scale
 from ui.hud import Hud
 from ui.menu import FormSelectView
 from ui.track_screen import TrackLoadView
@@ -30,23 +31,22 @@ TITLE = "Musically Geometry"
 class App:
     def __init__(self, demo=False):
         settings.load()
-        self.window = arcade.Window(WIDTH, HEIGHT, TITLE, fullscreen=True)
+        self.window = arcade.Window(WIDTH, HEIGHT, TITLE, fullscreen=True, resizable=True)
+        self.window.set_minimum_size(960, 540)
+        ui_scale.update(self.window.width, self.window.height)
+        self.window.push_handlers(on_resize=lambda w, h: ui_scale.update(w, h))
         self.demo = demo
         self.track_view = None
         self.track_path = None
         self.track_title = None
         self.level = None
-        # уровень забега: те же блоки, но начиная с блока выбранной формы
         self.run_level = None
-        # откуда уровень: сложность и вариант генерации нужны, чтобы его сохранить
         self.level_info = {"difficulty": "normal", "seed": 1, "prepared": True}
         self.form = "cube"
-        # режим практики: включается на экране выбора формы клавишей P
         self.practice = False
         self.attempt = 1
         self.hud = Hud(WIDTH, HEIGHT)
         self.game = None
-        # F11 (на Mac ещё Ctrl+Cmd+F) переключает полный экран на любом экране игры
         self.window.push_handlers(on_key_press=self.global_keys)
         if settings.values.get("fullscreen"):
             settings.set_fullscreen(self.window, True)
@@ -58,7 +58,6 @@ class App:
             return True
         return False
 
-    # --- меню ---
 
     def show_menu(self):
         self.end_attempt()
@@ -94,7 +93,6 @@ class App:
             self.show_menu()
         self.window.show_view(FormSelectView(chosen, self.show_menu, self.form))
 
-    # --- трек и уровень ---
 
     def play(self):
         if self.demo:
@@ -120,11 +118,9 @@ class App:
         self.track_path = track_path
         self.track_title = title
         self.hud.reset()
-        # отметка рекорда на полоске прогресса и «новый рекорд» — с учётом прошлых запусков игры
         self.hud.best_percent = records.best(level)
         if back is None:
             back = self.show_menu if self.demo else self.show_track
-        # начать можно только с формы, для которой в уровне есть блок
         self.window.show_view(FormSelectView(self.form_chosen, back, self.form, practice=self.practice,
                                              on_practice=self.set_practice,
                                              level_forms=blocks.forms_in_level(level),
@@ -133,7 +129,6 @@ class App:
     def set_practice(self, value):
         self.practice = value
 
-    # --- сохранённые уровни ---
 
     def show_levels(self):
         self.stop_game()
@@ -167,12 +162,9 @@ class App:
     def form_chosen(self, form):
         self.form = form
         self.attempt = 1
-        # уровень начинается с блока выбранной формы, остальные блоки идут за ним по кругу;
-        # рекорды по-прежнему пишутся на исходный уровень (self.level)
         self.run_level = blocks.arrange(self.level, form)
         self.start_game()
 
-    # --- забег ---
 
     def start_game(self):
         self.stop_game()
@@ -193,14 +185,12 @@ class App:
         if self.game is None or getattr(self, "recorded", True):
             return
         if self.practice:
-            # забег с контрольными точками — тренировка, в рекорды он не идёт
             self.recorded = True
             return
         self.recorded = True
         records.finish(self.level, self.game.session.percent(), completed)
 
     def resume(self):
-        # громкость могли поменять в настройках из паузы
         self.game.music.set_volume(settings.values.get("music_volume", 80) / 100)
         self.window.show_view(self.game)
 
@@ -208,8 +198,6 @@ class App:
         self.window.show_view(SettingsView(self.show_pause, can_reset=False, game_view=self.game))
 
     def restart(self):
-        # и после проигрыша, и из паузы новая попытка начинается сразу, без промежуточного окна;
-        # в практике попытки считает сам забег: каждый возврат к точке — попытка
         self.end_attempt()
         if self.game is not None:
             self.attempt = self.game.attempt
@@ -224,7 +212,6 @@ class App:
     def show_complete(self):
         name = self.track_title or self.level.name
         if self.practice:
-            # пройти уровень с контрольными точками — ещё не пройти: счётчик для скинов не растёт
             name += " — практика"
         else:
             skins.add_stat("completed")

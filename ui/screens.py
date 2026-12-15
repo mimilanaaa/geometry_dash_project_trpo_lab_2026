@@ -3,6 +3,7 @@ import arcade
 from ui import theme
 from ui import settings
 from ui import fx
+from ui import scale as ui_scale
 from ui import form_view
 from ui import object_view
 from ui import sounds
@@ -60,7 +61,6 @@ class PlayButton(Button):
 
 
 class BaseView(arcade.View):
-    # экраны поверх забега (пауза, смерть, финиш) оставляют цвета уровня, остальные — цвета меню
     keeps_level_colors = False
 
     def __init__(self):
@@ -107,6 +107,9 @@ class BaseView(arcade.View):
 
 class MainMenuView(BaseView):
     GROUND = 118
+
+    def ground_y(self):
+        return self.window.height * self.GROUND / 720
 
     def __init__(self, on_play, on_forms, on_settings, on_exit, on_map=None, last_track=None, on_skins=None,
                  on_levels=None):
@@ -173,7 +176,7 @@ class MainMenuView(BaseView):
         period = 0.9
         k = (self.time % period) / period
         jump = 4 * k * (1 - k) if (int(self.time / period) % 3) else 0
-        y = self.GROUND + 22 + jump * 90
+        y = self.ground_y() + 22 + jump * 90
         angle = -90 * k if jump else 0
         form_view.draw_form("cube", self.runner_x, y, 44, angle)
 
@@ -212,7 +215,7 @@ class MainMenuView(BaseView):
         if not t["fx"]:
             self.draw_classic()
             return
-        object_view.draw_ground(w, self.GROUND, self.time * 260)
+        object_view.draw_ground(w, self.ground_y(), self.time * 260)
         self.draw_runner()
         k = fx.appear(self.time, 0.0, 0.7)
         bob = math.sin(self.time * 1.6) * 4
@@ -312,7 +315,7 @@ class CompleteView(BaseView):
         cy = self.window.height / 2
         for i, b in enumerate(self.menu.buttons):
             b.x = cx
-            b.y = cy - 120 - i * 62
+            b.y = cy - (120 + i * 62) * ui_scale.factor
 
     def on_update(self, delta_time):
         super().on_update(delta_time)
@@ -352,7 +355,6 @@ class SettingsView(BaseView):
     def __init__(self, on_back, on_help=None, on_rules=None, can_reset=True, game_view=None):
         super().__init__()
         self.on_back = on_back
-        # открыты из паузы: позади виден замерший забег, цвета уровня остаются
         self.game_view = game_view
         self.keeps_level_colors = game_view is not None
         self.on_help = on_help
@@ -394,18 +396,17 @@ class SettingsView(BaseView):
         sounds.play("delete")
 
     def leave(self, action):
-        # уходим на другой экран: сохраняем то, что уже поменяли
         settings.save()
         action()
 
     def layout(self):
         buttons = self.menu.buttons
-        total = sum(b.w for b in buttons) + 20 * (len(buttons) - 1)
+        total = sum(b.w * ui_scale.factor for b in buttons) + 20 * (len(buttons) - 1)
         x = self.window.width / 2 - total / 2
         for b in buttons:
-            b.x = x + b.w / 2
+            b.x = x + b.w * ui_scale.factor / 2
             b.y = self.row_y(len(self.rows) - 1) - 90
-            x += b.w + 20
+            x += b.w * ui_scale.factor + 20
 
     def row_y(self, i):
         return self.window.height / 2 + 150 - i * 66
@@ -518,7 +519,6 @@ class SettingsView(BaseView):
             sounds.play("select")
         else:
             settings.change_volume(row, step * 10)
-            # у ползунка «Эффекты» сразу слышно новую громкость
             sounds.play("click" if row == "sfx_volume" else "tick")
 
     def set_from_mouse(self, x):
@@ -539,7 +539,6 @@ class SettingsView(BaseView):
         if key in (arcade.key.UP, arcade.key.DOWN):
             step = -1 if key == arcade.key.UP else 1
             self.index = (self.index + step) % len(self.rows)
-            # стрелками снова выбираем пункты, а не кнопки внизу
             self.menu.keyboard = False
             self.menu.refresh()
         elif key == arcade.key.LEFT:

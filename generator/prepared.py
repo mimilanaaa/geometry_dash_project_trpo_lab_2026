@@ -32,7 +32,7 @@ class PreparedTrack:
     def __init__(self, folder, title, audio):
         self.folder = Path(folder)
         self.title = title
-        self.audio = audio  # путь к треку от корня проекта, через /
+        self.audio = audio
 
     def audio_path(self):
         return str(ROOT / self.audio)
@@ -100,7 +100,7 @@ def prepare_track(audio_path, title, difficulties=DIFFICULTIES, seed=1):
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(errors="replace")  # генератор печатает символы, которых нет в cp1251
+    sys.stdout.reconfigure(errors="replace")
     if len(sys.argv) < 3:
         print('Использование: python -m generator.prepared <трек.mp3> "Название" [easy normal hard]')
         raise SystemExit(1)

@@ -59,7 +59,6 @@ def test_track_limits():
     assert ".mp3" in config.AUDIO_FORMATS
 
 def test_audio_formats_can_be_read():
-    # librosa читает трек через soundfile; формат, которого там нет (например M4A), не откроется
     import soundfile
     known = {name.lower() for name in soundfile.available_formats()}
     for ext in config.AUDIO_FORMATS:

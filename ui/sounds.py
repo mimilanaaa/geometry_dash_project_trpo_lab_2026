@@ -22,7 +22,6 @@ _last = {}
 _broken = False
 
 
-# --- синтез ---
 
 def _time(seconds):
     return np.arange(int(RATE * seconds)) / RATE
@@ -139,7 +138,6 @@ def synth(name):
 NAMES = ["click", "back", "tick", "select", "save", "delete", "death", "complete", "record", "portal"]
 
 
-# --- файлы ---
 
 def write_wav(path, samples):
     data = (np.clip(samples, -1, 1) * 32767).astype("<i2")
@@ -160,7 +158,6 @@ def file_of(name, folder=None):
     return path
 
 
-# --- проигрывание ---
 
 def volume():
     return max(0, min(100, settings.values.get("sfx_volume", 80))) / 100

@@ -10,7 +10,6 @@ STEPS_PER_DECISION = 4
 MAX_STATES = 240
 BAND = 8
 WINDOW = physics.BLOCK * 3
-# Формы, которые летают между полом и потолком, а не бегают по опоре.
 FLYING_FORMS = ("ship", "wave", "ufo")
 
 
@@ -116,7 +115,6 @@ class Bot:
 
         previous_hold = self.restore(state)
 
-        # Новое нажатие. Это важно для ORB.
         if hold and not previous_hold:
             session.press()
 
@@ -156,7 +154,6 @@ class Bot:
         session = self.session
 
         if state["form"] in FLYING_FORMS:
-            # Для летающих форм сохраняем состояния в разных частях коридора.
             return (
                 session.floor
                 + physics.SHIP_CEILING / 2

@@ -17,14 +17,15 @@ from core.game_loop import GameSession
 from core.player import form_class
 from music.loader import TrackPlayer
 
+BASE_WIDTH = 1280
+BASE_HEIGHT = 720
 PLAYER_SCREEN_X = 320
 GROUND_SCREEN_Y = 110
+
 PORTAL_SIZE = 110
 JUMP_KEYS = (arcade.key.SPACE, arcade.key.UP, arcade.key.W)
 DEATH_DELAY = 0.7
-# в практике возврат к точке быстрее: игрок повторяет одно трудное место
 PRACTICE_DELAY = 0.45
-# Волна рисуется меньше остальных: у неё маленький хитбокс.
 DRAW_SIZE = {"wave": 36}
 
 
@@ -68,7 +69,6 @@ class GameView(arcade.View):
         self.started = False
         self.finished = False
         self.death_timer = 0.0
-        # рекорд до этой попытки: окна смерти больше нет, новый рекорд показываем прямо в забеге
         self.best_before = hud.best_percent
         self.new_record = False
         self.record_sound = False
@@ -81,7 +81,6 @@ class GameView(arcade.View):
         if theme.current["fx"]:
             fx.background.warm(set(self.colors[1]))
 
-    # --- жизненный цикл ---
 
     def on_show_view(self):
         if not self.started:
@@ -104,7 +103,6 @@ class GameView(arcade.View):
     def percent(self):
         return self.session.percent()
 
-    # --- обновление ---
 
     def holding(self):
         return bool(self.keys) or self.mouse
@@ -125,7 +123,6 @@ class GameView(arcade.View):
         expected = self.session.time + dt
         difference = pos - expected
 
-        # Коррекция не больше 25% от текущего кадра.
         correction = max(
             -dt * 0.25,
             min(dt * 0.25, difference * 0.1),
@@ -158,7 +155,6 @@ class GameView(arcade.View):
 
             elif kind == "death":
                 if self.practice:
-                    # музыка ждёт возврата к точке и продолжится оттуда
                     self.music.pause()
                 else:
                     self.music.stop()
@@ -186,7 +182,6 @@ class GameView(arcade.View):
 
         if s.state == "dead":
             self.death_timer += delta_time
-            # звук рекорда — чуть позже взрыва, когда появляется надпись «Новый рекорд»
             if self.new_record and not self.record_sound and self.death_timer > 0.3:
                 self.record_sound = True
                 sounds.play("record")
@@ -218,17 +213,20 @@ class GameView(arcade.View):
         self.trail = []
         self.flash = 0.0
         theme.set_palette(theme.palette_at(self.colors, s.player.x), smooth=False)
-        # если трек не перематывается, музыку лучше выключить: иначе подстройка
-        # под неё будет тормозить забег, догоняя застывшую позицию трека
         if not self.music.seek(s.time):
             self.music.stop()
         self.music.resume()
 
-    # --- отрисовка ---
+
+    def player_x(self):
+        return self.window.width * PLAYER_SCREEN_X / BASE_WIDTH
+
+    def ground_y(self):
+        return self.window.height * GROUND_SCREEN_Y / BASE_HEIGHT
 
     def to_screen(self, x, y):
         s = self.session
-        return x - s.player.x + PLAYER_SCREEN_X, y - s.floor + GROUND_SCREEN_Y
+        return x - s.player.x + self.player_x(), y - s.floor + self.ground_y()
 
     def on_draw(self):
         self.clear()
@@ -240,37 +238,35 @@ class GameView(arcade.View):
         w = self.window.width
         h = self.window.height
 
-        ceil_y = s.ceiling - s.floor + GROUND_SCREEN_Y
+        ceil_y = s.ceiling - s.floor + self.ground_y()
         for start, end in s.ceiling_spans:
             left = max(0, self.to_screen(start, 0)[0])
             right = min(w, self.to_screen(end, 0)[0])
             if left < right:
                 object_view.draw_ceiling(left, right, ceil_y, h)
-        object_view.draw_ground(w, GROUND_SCREEN_Y, p.x)
+        object_view.draw_ground(w, self.ground_y(), p.x)
         if t["fx"] and self.window.current_view is self:
-            # как в Geometry Dash: номер попытки висит в мире у старта и уезжает вместе с уровнем
             ax = self.to_screen(self.start_x + 520, 0)[0]
             if ax > -400:
-                fx.label("Попытка " + str(self.attempt), ax, GROUND_SCREEN_Y + 330, 40, anchor_x="center",
+                fx.label("Попытка " + str(self.attempt), ax, self.ground_y() + 330, 40, anchor_x="center",
                          anchor_y="center")
 
         if self.flash > 0:
             alpha = int(120 * self.flash / 0.35)
-            arcade.draw_lrbt_rectangle_filled(0, w, GROUND_SCREEN_Y, h, self.flash_color + (alpha,))
+            arcade.draw_lrbt_rectangle_filled(0, w, self.ground_y(), h, self.flash_color + (alpha,))
 
-        left = p.x - PLAYER_SCREEN_X - physics.BLOCK * 3
+        left = p.x - self.player_x() - physics.BLOCK * 3
         right = left + w + physics.BLOCK * 6
         lo = bisect.bisect_left(s.xs, left)
         hi = bisect.bisect_right(s.xs, right)
         for obj in s.objects[lo:hi]:
             sx, sy = self.to_screen(obj.x, obj.y)
             if obj.kind == "portal":
-                object_view.draw_portal(sx, GROUND_SCREEN_Y, PORTAL_SIZE, obj.target)
+                object_view.draw_portal(sx, self.ground_y(), PORTAL_SIZE, obj.target)
             elif obj.kind == "gravity":
                 if obj.target < 0:
-                    object_view.draw_portal(sx, GROUND_SCREEN_Y, PORTAL_SIZE, kind="gravity_flip")
+                    object_view.draw_portal(sx, self.ground_y(), PORTAL_SIZE, kind="gravity_flip")
                 else:
-                    # к голубому порталу игрок подходит вверх ногами, поэтому он висит на потолке
                     object_view.draw_portal(sx, ceil_y - PORTAL_SIZE * 2.4, PORTAL_SIZE,
                                             kind="gravity_normal")
             elif not (obj.used and obj.kind == "orb"):
@@ -284,7 +280,7 @@ class GameView(arcade.View):
             if p.gravity > 0:
                 height = p.y - s.floor
                 if height < 200:
-                    shadow.ground(sx, GROUND_SCREEN_Y + 2, 60 * (1 - height / 300))
+                    shadow.ground(sx, self.ground_y() + 2, 60 * (1 - height / 300))
             else:
                 height = s.ceiling - p.y - p.height
                 if height < 200:
@@ -349,7 +345,6 @@ class GameView(arcade.View):
         label = "НОВЫЙ РЕКОРД"
         chip(w / 2 - chip_width(label) / 2, h / 2 - 12, label, t["good"], True)
 
-    # --- ввод ---
 
     def on_key_press(self, key, modifiers):
         if key in JUMP_KEYS:

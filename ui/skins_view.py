@@ -28,7 +28,6 @@ class SkinsView(arcade.View):
         self.on_back = on_back
         self.time = 0.0
         self.form = "cube"
-        # у каждой формы свой список скинов и своя позиция выбора
         self.indices = {f: skins.ids(f).index(skins.current(f)[0]) for f in skins.FORMS}
         self.index = self.indices["cube"]
         self.page = self.index // PER_PAGE
@@ -73,7 +72,6 @@ class SkinsView(arcade.View):
         self.prev.x, self.prev.y = gl - 44, gb + gh / 2
         self.next.x, self.next.y = gl + gw + 44, gb + gh / 2
 
-    # --- геометрия ---
 
     def grid_rect(self):
         w = self.window.width
@@ -102,7 +100,6 @@ class SkinsView(arcade.View):
         i = self.page * PER_PAGE + slot
         return i if i < len(self.list()) else -1
 
-    # --- обновление и ввод ---
 
     def on_update(self, delta_time):
         self.time += delta_time
@@ -172,7 +169,6 @@ class SkinsView(arcade.View):
             i = theme.FORM_ORDER.index(self.form)
             self.set_form(theme.FORM_ORDER[(i + 1) % len(theme.FORM_ORDER)])
 
-    # --- рисование ---
 
     def on_draw(self):
         self.clear()

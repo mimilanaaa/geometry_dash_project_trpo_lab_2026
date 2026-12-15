@@ -26,13 +26,13 @@ def make_form(name):
 class Player:
     def __init__(self, form="cube", floor=physics.DEFAULT_FLOOR, speed=physics.DEFAULT_SPEED):
         self.x = 0.0
-        self.y = floor          # нижняя грань хитбокса
+        self.y = floor
         self.vy = 0.0
         self.speed = speed
         self.angle = 0.0
         self.on_ground = True
         self.alive = True
-        self.gravity = 1        # 1 — обычная, -1 — перевёрнутая
+        self.gravity = 1
         self.form = make_form(form)
 
     @property

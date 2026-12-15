@@ -31,7 +31,6 @@ def test_old_level_without_sections_still_opens():
     assert len(level.obstacles) == 1 and len(level.portals) == 1
 
 
-# --- какие блоки есть в уровне ---
 
 def test_written_sections_are_used_as_is():
     assert [s.kind for s in find_sections(small_level())] == ["cube", "ship"]
@@ -61,11 +60,9 @@ def test_forms_in_level():
 def test_block_order_goes_round():
     level = make_demo_level()
     assert block_order(level, "cube") == ["cube", "ship", "ball", "wave", "ufo", "cube"]
-    # два куба на стыке конца и начала склеиваются
     assert block_order(level, "wave") == ["wave", "ufo", "cube", "ship", "ball"]
 
 
-# --- перестановка под форму ---
 
 def test_cube_level_is_not_changed_for_cube():
     level = small_level()
@@ -80,11 +77,9 @@ def test_form_without_block_keeps_level():
 def test_level_starts_with_chosen_block():
     level = arrange(small_level(), "ship")
     assert [(s.kind, s.start, s.end) for s in level.sections] == [("ship", 1.5, 13.5), ("cube", 13.5, 18.0)]
-    # шип кубического блока уехал в конец вместе с блоком: на длину блока корабля
     spike = level.obstacles[0]
     assert spike.time == pytest.approx(14.0)
     assert spike.x == pytest.approx(14.0 * 500)
-    # портал в корабль больше не нужен: игрок им начинает; на стыке — портал в куб
     assert [(p.time, p.type.value, p.target_form.value) for p in level.portals] == [(13.5, "form", "cube")]
 
 
@@ -98,7 +93,6 @@ def test_arranged_demo_keeps_objects_and_rhythm(form):
         assert left.end == pytest.approx(right.start)
         assert left.kind != right.kind
     assert len(arranged.obstacles) == len(level.obstacles)
-    # блоки сдвинуты на целое число битов: доли бита у всех препятствий те же
     beat = 60 / level.bpm
     def phases(lvl):
         return sorted(round(o.time % beat, 3) % round(beat, 3) for o in lvl.obstacles)

@@ -4,3 +4,4 @@ venv/
 .venv/
 .idea/
 .vscode/
+.patches_adaptive/

@@ -22,7 +22,6 @@ class Ball(Form):
         if not player.on_ground:
             return False
         player.gravity = -player.gravity
-        # сразу двигаемся к новой опоре, чтобы шар не «завис» на старой
         player.vy = -physics.BALL_FLIP_SPEED * player.gravity
         player.on_ground = False
         return True
@@ -31,5 +30,4 @@ class Ball(Form):
         g = player.gravity
         up = player.vy * g - physics.BALL_GRAVITY * dt
         player.vy = max(up, -physics.BALL_MAX_FALL) * g
-        # катится вправо: по полу — по часовой стрелке, по потолку — против
         player.angle -= physics.BALL_SPIN * dt * g

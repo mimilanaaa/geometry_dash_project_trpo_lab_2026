@@ -173,10 +173,6 @@ def mix(a, b, k):
     return tuple(int(a[i] * (1 - k) + b[i] * k) for i in range(3))
 
 
-# --- цвета сцены ---
-# В основной теме фон меню медленно переливается по радуге (как в Geometry Dash),
-# а у каждого уровня свой насыщенный цвет; участки корабля и перевёрнутой
-# гравитации подсвечиваются следующими цветами уровня.
 
 PALETTES = {
     "violet": {"title": "Фиолетовая", "color": (100, 30, 190)},
@@ -192,11 +188,10 @@ PALETTES = {
 PALETTE_ORDER = ["violet", "ocean", "sunset", "toxic", "inferno", "candy", "ice", "gold"]
 FADE_TIME = 0.8
 MENU_CYCLE = 48.0
-# цвета, которые плавно перетекают при смене палитры
 BLEND_KEYS = ["scene", "background", "bg_top", "bg_bottom", "ground_top", "ground_bottom", "panel"]
 
-palette = None          # имя активной палитры уровня или None (меню)
-palette_from = None     # палитра, из которой идёт переход
+palette = None
+palette_from = None
 palette_start = 0.0
 _palette_themes = {}
 _blended = {}

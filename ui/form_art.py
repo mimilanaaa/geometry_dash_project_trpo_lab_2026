@@ -71,7 +71,6 @@ def flame(d, n, x, y0, y1):
               fill=(255, 240, 120, 255))
 
 
-# --- корабли ---
 
 @design("ship_rocket")
 def ship_rocket(d, n, c1, c2, rider):
@@ -196,7 +195,6 @@ def ship_star(d, n, c1, c2, rider):
     oval(d, n, (0.78, 0.67, 0.88, 0.77), lighter(c2, 0.6), 0.02)
 
 
-# --- шары ---
 
 def ball_base(d, n, fill):
     k = lw(n, 0.05)
@@ -317,7 +315,6 @@ def ball_smile(d, n, c1, c2, rider):
     d.arc([0.28 * n, 0.4 * n, 0.72 * n, 0.76 * n], 20, 160, fill=BLACK, width=lw(n, 0.06))
 
 
-# --- волны (смотрят вправо) ---
 
 @design("wave_arrow")
 def wave_arrow(d, n, c1, c2, rider):
@@ -400,7 +397,6 @@ def wave_swallow(d, n, c1, c2, rider):
     oval(d, n, (0.8, 0.45, 0.86, 0.51), (255, 255, 255), 0.015)
 
 
-# --- НЛО (кубик-пилот под куполом) ---
 
 def dome(d, n, box, fill=GLASS):
     d.pieslice([v * n for v in box], 180, 360, fill=fill, outline=BLACK, width=lw(n, 0.04))

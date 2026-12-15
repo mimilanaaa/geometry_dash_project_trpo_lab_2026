@@ -59,11 +59,11 @@ def test_ball_remembers_press_just_before_landing():
     s = make_session("ball")
     s.press()
     run(s, 0.1)
-    s.press()   # ещё в воздухе, до потолка ~0.3 с
+    s.press()
     run(s, 0.3)
     assert s.player.gravity == -1, "шар ещё не долетел — нажатие не должно сработать раньше времени"
     run(s, physics.PRESS_BUFFER)
-    s.press()   # коснётся потолка в пределах буфера
+    s.press()
     run(s, 0.1)
     assert s.player.gravity == 1
 
@@ -113,7 +113,6 @@ def test_wave_crashes_into_block_even_from_above():
     run(s, 1.5)
     assert s.state == "dead"
 
-    # куб на тот же блок запрыгивает
     s = make_session("cube", obstacles=[block_at(1.0)])
     run(s, 0.75)
     run(s, 0.05, hold=True)
@@ -144,7 +143,7 @@ def test_ufo_holding_does_not_lift():
 
 
 def test_ufo_can_bump_block_from_below():
-    roof = [block_at(i * 0.1, cell=3) for i in range(20)]   # низ на 150 px над полом
+    roof = [block_at(i * 0.1, cell=3) for i in range(20)]
     s = make_session("ufo", obstacles=roof)
     for _ in range(6):
         s.press()

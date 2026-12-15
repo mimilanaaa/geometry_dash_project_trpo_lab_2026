@@ -5,8 +5,6 @@ from ui import theme
 FOLDER = os.path.join(os.path.expanduser("~"), ".musically_geometry")
 FILE = os.path.join(FOLDER, "settings.json")
 
-# версия 2 — неоновая тема по умолчанию. В файлах версии 1 всегда записана старая
-# тема "swiss" (она была по умолчанию), поэтому при переходе тему сбрасываем на неон.
 VERSION = 2
 
 values = {

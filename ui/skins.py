@@ -16,7 +16,6 @@ COLORS = [
     (160, 95, 45), (255, 190, 150), (255, 255, 255), (170, 170, 185), (90, 90, 105), (30, 30, 40),
 ]
 
-# (id, название, лицо, узор, условие открытия: None или (что считать, сколько))
 SKINS = [
     ("classic", "Классика", "classic", "inner", None),
     ("smile", "Улыбка", "smile", "plain", None),
@@ -60,8 +59,6 @@ SKIN_IDS = [s[0] for s in SKINS]
 WHAT = {"attempts": "Сделай {n} попыток", "completed": "Пройди уровней: {n}"}
 FORMS = ["cube", "ship", "ball", "wave", "ufo"]
 
-# Скины остальных форм: (id, название, условие открытия). Рисунки — в ui/form_art.py.
-# Каждый список начинается с классического варианта, он открыт всегда.
 FORM_SKINS = {
     "ship": [
         ("ship_classic", "Классика", None),
@@ -119,7 +116,6 @@ BLACK = (0, 0, 0, 255)
 WHITE = (255, 255, 255, 255)
 
 
-# --- выбор игрока ---
 
 def items(form="cube"):
     """Скины формы как (id, название, условие открытия)."""
@@ -213,7 +209,6 @@ def choose(skin_id=None, color1=None, color2=None, form=None):
     settings.save()
 
 
-# --- рисование ---
 
 def _lighter(c, k):
     return tuple(int(c[i] + (255 - c[i]) * k) for i in range(3))
@@ -633,7 +628,6 @@ def form_texture(form, skin_id=None, c1=None, c2=None, rider_id=None):
     else:
         rider_id = rider_id or current("cube")[0]
         if skin_id in SKIN_IDS:
-            # старый вызов: передали скин кубика — значит, рисуем выбранный скин формы с этим пилотом
             rider_id, skin_id = skin_id, cur[0]
     key = ("form", form, skin_id, rider_id, c1, c2)
     return fx.textures.get(key, lambda: fx.make_texture(form_image(form, skin_id, c1, c2, rider_id), key))

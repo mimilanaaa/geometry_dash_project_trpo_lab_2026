@@ -293,7 +293,6 @@ class LevelViewerView(arcade.View):
             if (n // step) % label_every == 0:
                 fx.text(format_time(time)[:-3], sx + 4, GROUND - 22, t["text_soft"], 10, theme.FONT, bold=True)
             n += step
-        # все линии сетки одной командой вместо отдельной команды на каждую
         if strong_lines:
             arcade.draw_lines(strong_lines, fx.with_alpha(t["text"], 40), 1)
         if weak_lines:

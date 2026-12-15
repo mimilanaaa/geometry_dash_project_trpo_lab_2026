@@ -2,7 +2,6 @@ import arcade
 from ui import theme
 from ui import skins
 
-# Во сколько раз картинка формы больше её «клетки»: корабль и НЛО шире кубика.
 SCALE = {"cube": 1.0, "ship": 1.25, "ball": 1.0, "wave": 1.0, "ufo": 1.3}
 
 

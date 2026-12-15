@@ -3,7 +3,7 @@ from ui import records
 
 
 def level(name="normal"):
-    return Level.from_json("levels/prepared/ela_peida_funk/%s.json" % name)
+    return Level.from_json("levels/prepared/цуефа_я_тебя_могну/%s.json" % name)
 
 
 def use_tmp(tmp_path, monkeypatch):

@@ -38,7 +38,7 @@ class LevelsView(arcade.View):
         self.scroll = 0.0
         self.scroll_target = 0.0
         self.index = 0
-        self.confirm = None  # запись, которую спрашиваем «удалить?»
+        self.confirm = None
         self.back = Button("", w=56, h=56, style="round", action=on_back, icon="back", sub="-")
         self.tracks = Button("К ТРЕКАМ", w=240, h=56, style="primary", action=on_tracks, delay=0.2)
         self.yes = Button("УДАЛИТЬ", w=190, h=52, color=RED, action=self.delete_confirmed, sound="")
@@ -47,7 +47,6 @@ class LevelsView(arcade.View):
         self.menu = Menu([self.back])
         self.reload()
 
-    # --- данные ---
 
     def reload(self):
         self.rows = []
@@ -78,7 +77,6 @@ class LevelsView(arcade.View):
         self.confirm = None
         self.reload()
 
-    # --- геометрия ---
 
     def list_box(self):
         w = self.window.width
@@ -132,7 +130,6 @@ class LevelsView(arcade.View):
             self.menu.index = min(self.menu.index, len(buttons) - 1)
             self.menu.refresh()
 
-    # --- цикл ---
 
     def on_show_view(self):
         theme.clear_palette()
@@ -194,7 +191,6 @@ class LevelsView(arcade.View):
         elif key in (arcade.key.DELETE, arcade.key.BACKSPACE):
             self.ask_delete(self.rows[self.index]["entry"])
 
-    # --- рисование ---
 
     def on_draw(self):
         self.clear()

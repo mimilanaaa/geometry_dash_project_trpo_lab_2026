@@ -92,17 +92,14 @@ def resolve_block(player, obj):
     if not overlaps(hb, box):
         return None
 
-    # Волна не стоит на блоках и не скользит по ним.
     if not player.form.can_land:
         return "dead"
 
-    # Куб может приземлиться на верх блока только при движении вниз.
     on_top = (
         hb[2] >= box[3] - physics.SNAP
         and player.vy <= 0
     )
 
-    # При перевёрнутой гравитации опора находится снизу блока.
     under = (
         hb[3] <= box[2] + physics.SNAP
         and player.vy >= 0
@@ -114,7 +111,6 @@ def resolve_block(player, obj):
             return "land"
 
         if player.form.can_bonk and player.vy > 0:
-            # Корабль может удариться о нижнюю сторону блока.
             if hb[3] <= box[2] + physics.SNAP:
                 stand_under(player, box)
                 return "bonk"

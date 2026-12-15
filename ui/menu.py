@@ -9,7 +9,7 @@ from ui import form_view
 from ui.widgets import header, hint, chip, chip_width
 
 PRACTICE_Y = 112
-ORDER_SHOWN = 6     # сколько блоков показывать в полоске порядка, дальше — «ещё N»
+ORDER_SHOWN = 6
 BLOCK_NAMES = {UPSIDE: "КУБ НА ПОТОЛКЕ"}
 
 
@@ -19,15 +19,10 @@ class FormSelectView(arcade.View):
         super().__init__()
         self.on_choose = on_choose
         self.on_back = on_back
-        # practice: None — переключателя нет (выбор формы из главного меню),
-        # иначе включён ли режим практики; on_practice узнаёт о каждом переключении
         self.practice = practice
         self.on_practice = on_practice
         self.forms = theme.FORM_ORDER
-        # level_forms: формы, для которых в уровне есть свой блок (core/blocks.py);
-        # None — выбор формы без уровня, из главного меню
         self.level_forms = level_forms
-        # order(form) — виды блоков в том порядке, в каком их пройдёт игрок, начав этой формой
         self.order = order
         self.orders = {}
         self.index = self.forms.index(selected) if selected in self.forms else 0
@@ -135,7 +130,6 @@ class FormSelectView(arcade.View):
         else:
             hint(self, "← → — выбор   P — практика   Enter — подтвердить   Esc — назад")
 
-    # --- порядок блоков ---
 
     def block_order(self, form):
         if form not in self.orders:
@@ -171,7 +165,6 @@ class FormSelectView(arcade.View):
                 arcade.draw_polygon_filled([(ax - 4, y - 6), (ax - 4, y + 6), (ax + 5, y)], t["text"])
                 x += gap
 
-    # --- режим практики ---
 
     def practice_label(self):
         return "P — ПРАКТИКА: " + ("ВКЛ" if self.practice else "ВЫКЛ")

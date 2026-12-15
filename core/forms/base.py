@@ -7,9 +7,9 @@ class Form:
     name = "base"
     width = physics.BLOCK
     height = physics.BLOCK
-    can_bonk = False      # можно ли безопасно удариться о низ блока
-    can_land = True       # можно ли стоять на блоке; волна разбивается о любой блок
-    has_ceiling = False   # есть ли потолок, пока игрок в этой форме
+    can_bonk = False
+    can_land = True
+    has_ceiling = False
 
     def enter(self, player):
         """Вызывается при переходе в эту форму через портал."""

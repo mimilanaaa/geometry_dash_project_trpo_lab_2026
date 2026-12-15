@@ -56,12 +56,10 @@ def test_generated_level_is_split_into_form_blocks(normal_level):
     assert "ship" in [s.kind for s in sections]
     for left, right in zip(sections, sections[1:]):
         assert left.end == right.start
-    # границы блоков стоят на битах метронома (0.5 с + целое число битов)
     beat = 60 / BPM
     for section in sections:
         phase = (section.start - 0.5) % beat
         assert min(phase, beat - phase) < 0.06
-    # ни одна конструкция не залезает в начало следующего блока
     for section in sections[1:]:
         assert not [o for o in normal_level.obstacles if section.start <= o.time < section.start + 0.3]
 

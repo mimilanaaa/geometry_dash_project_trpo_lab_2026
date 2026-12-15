@@ -22,9 +22,6 @@ def find_speed(level):
 
 
 def find_floor(level):
-    # Пол — фиксированная координата игровой сцены.
-    # Не вычисляем его по препятствиям: иначе перевёрнутые секции
-    # и уровни без обычных шипов могут сдвинуть пол вверх.
     return physics.DEFAULT_FLOOR
 
 
@@ -71,8 +68,6 @@ class Checkpoint:
         self.on_ground = player.on_ground
         self.gravity = player.gravity
         self.form = player.form.name
-        # Какие порталы, батуты и кольца уже сработали: после возврата
-        # к точке те, что дальше неё, должны сработать снова.
         self.used = [obj.used for obj in session.objects]
 
 
@@ -166,8 +161,6 @@ class GameSession:
         self.accum = 0.0
         self.events = []
 
-        # Режим практики: после смерти забег продолжается
-        # с последней контрольной точки, а без них — с начала.
         self.checkpoints = []
         self.start = Checkpoint(self)
 
@@ -176,7 +169,6 @@ class GameSession:
 
         form = self.player.form.name
         gravity = 1
-        # Если начальная форма с потолком, он есть с самого начала уровня.
         start = (
             float("-inf")
             if self.player.form.has_ceiling
@@ -234,7 +226,6 @@ class GameSession:
         )
 
     def press(self):
-        # Новое нажатие помнится недолго: его берут шар, НЛО и кольца ORB.
         self.orb_buffer = physics.PRESS_BUFFER
 
     def update(self, dt, holding):
@@ -269,7 +260,6 @@ class GameSession:
                 self.orb_buffer - dt,
             )
 
-        # Форма использует состояние опоры с предыдущего шага.
         if (
             self.orb_buffer > 0
             and player.form.click(player)
@@ -291,7 +281,6 @@ class GameSession:
             - self.lead
         )
 
-        # Пол.
         if player.y <= self.floor:
             player.y = self.floor
 
@@ -301,7 +290,6 @@ class GameSession:
             if player.gravity > 0:
                 player.on_ground = True
 
-        # Потолок.
         if (
             self.has_ceiling()
             and player.y + player.height >= self.ceiling
@@ -359,8 +347,6 @@ class GameSession:
             if not obj.used and player.x >= obj.x:
                 obj.used = True
                 player.change_form(obj.target)
-                # Шар сам переворачивает гравитацию; дальше уровень
-                # рассчитан на ту, что задали гравитационные порталы.
                 player.change_gravity(self.gravity_at(obj.x))
                 self.events.append(("portal", obj.target))
 
@@ -405,7 +391,6 @@ class GameSession:
         self.player.alive = False
         self.events.append(("death", None))
 
-    # --- режим практики ---
 
     def add_checkpoint(self):
         """Ставит контрольную точку там, где сейчас игрок. Мёртвому — нельзя."""

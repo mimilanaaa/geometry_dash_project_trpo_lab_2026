@@ -19,11 +19,11 @@ from core.game_loop import find_speed
 from core.player import FORMS
 from generator.level_format import Level, Portal, Section, FormType, PortalType
 
-UPSIDE = "upside"      # куб при перевёрнутой гравитации
-INTRO = 1.5            # как у генератора: раньше этого первый блок не начинается
-LEAD_IN = 0.7          # пустое место до первого объекта и после последнего у восстановленных блоков
-EDGE = 0.05            # портал ближе этого к границе блока — портал стыка, он строится заново
-PORTAL_Y = 300.0       # высота портала как у генератора; в игре не используется
+UPSIDE = "upside"
+INTRO = 1.5
+LEAD_IN = 0.7
+EDGE = 0.05
+PORTAL_Y = 300.0
 
 
 def form_of(kind):
@@ -56,7 +56,7 @@ def infer_sections(level):
     end = min(max(times) + LEAD_IN, max(float(level.duration), max(times)))
 
     sections = []
-    kind = "cube"          # уровень без блоков начинается кубом
+    kind = "cube"
     form = "cube"
     gravity = 1
 
@@ -132,7 +132,6 @@ def arrange(level, form):
     starts = [section.start for section in sections]
 
     def shift_of(time):
-        # объект принадлежит блоку, в который попадает его время
         original = max(0, min(len(sections) - 1, bisect.bisect_right(starts, time) - 1))
         return shifts[(original - index) % len(sections)]
 
@@ -142,7 +141,6 @@ def arrange(level, form):
         obstacles.append(replace(obstacle, x=obstacle.x + shift * speed, time=obstacle.time + shift,
                                  properties=dict(obstacle.properties)))
 
-    # Порталы на стыках блоков строятся заново, остальные едут вместе со своим блоком.
     edges = starts + [sections[-1].end]
     portals = []
     for portal in level.portals:
@@ -208,7 +206,6 @@ def joint_portals(moved, form, speed):
         switch(new, section.start)
         state = new
 
-    # Как у генератора: после последнего блока игрок снова обычный куб.
     switch(("cube", 1), moved[-1].end)
     return portals
 

@@ -7,6 +7,7 @@ import arcade
 from ui import theme
 from ui import settings
 from ui import fx
+from ui import scale as ui_scale
 from ui import library
 from ui import records
 from ui import sounds
@@ -70,7 +71,7 @@ class TrackLoadView(arcade.View):
         self.generate = generate
         self.prepared = load_prepared_tracks() if prepared is None else prepared
         self.prepared_index = -1
-        self.track = None  # готовый трек, если выбран он, а не свой файл
+        self.track = None
         self.state = "empty"
         self.path = ""
         self.error = ""
@@ -111,14 +112,14 @@ class TrackLoadView(arcade.View):
         for b in row:
             if not hasattr(b, "base_w"):
                 b.base_w = b.w
-        widths = {b: b.base_w for b in row}
+        widths = {b: b.base_w * ui_scale.factor for b in row}
         total = sum(widths.values()) + 20 * (len(row) - 1)
         k = min(1.0, (w - 60 - 20 * (len(row) - 1)) / max(1, total - 20 * (len(row) - 1)))
         total = sum(widths.values()) * k + 20 * (len(row) - 1)
         x = w / 2 - total / 2
         for b in row:
             bw = widths[b] * k
-            b.w = bw
+            b.w = bw / ui_scale.factor
             b.x = x + bw / 2
             b.y = 96
             x += bw + 20

@@ -13,9 +13,9 @@ class FormType(str, Enum):
     SPIDER = "spider"
 
 class PortalType(str, Enum):
-    FORM = "form"                       # меняет форму на target_form
-    GRAVITY_FLIP = "gravity_flip"       # жёлтый: гравитация вверх, куб бежит по потолку
-    GRAVITY_NORMAL = "gravity_normal"   # синий: обычная гравитация
+    FORM = "form"
+    GRAVITY_FLIP = "gravity_flip"
+    GRAVITY_NORMAL = "gravity_normal"
 
 class ObjectType(str, Enum):
     SPIKE = "spike"
@@ -34,14 +34,13 @@ class GameObject:
 @dataclass
 class Obstacle(GameObject):
     type: ObjectType = ObjectType.SPIKE
-    # {"flip": True} — шип висит на потолке остриём вниз (для перевёрнутой гравитации)
     properties: Dict[str, Any] = field(default_factory=dict)
 
 @dataclass
 class Portal(GameObject):
     target_form: FormType = FormType.CUBE
     speed_multiplier: float = 1.0 
-    type: PortalType = PortalType.FORM   # у гравитационных порталов target_form не используется
+    type: PortalType = PortalType.FORM
 
 @dataclass
 class Section:
@@ -67,7 +66,6 @@ class Level:
     
     obstacles: List[Obstacle] = field(default_factory=list)
     portals: List[Portal] = field(default_factory=list)
-    # блоки форм по порядку; у старых уровней их нет — тогда они восстанавливаются по порталам
     sections: List[Section] = field(default_factory=list)
 
     def to_dict(self) -> dict:

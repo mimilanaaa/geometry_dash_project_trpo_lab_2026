@@ -9,8 +9,8 @@ from ui import art
 
 ORB_COLOR = (255, 210, 0)
 PAD_COLOR = (255, 90, 200)
-GRAVITY_FLIP_COLOR = (255, 190, 0)      # жёлтый портал: гравитация вверх
-GRAVITY_NORMAL_COLOR = (0, 190, 255)    # голубой портал: обычная гравитация
+GRAVITY_FLIP_COLOR = (255, 190, 0)
+GRAVITY_NORMAL_COLOR = (0, 190, 255)
 
 
 def gravity_color(gravity):

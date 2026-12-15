@@ -9,8 +9,8 @@ import math
 from PIL import Image, ImageDraw, ImageFilter
 from ui import fx
 
-S = 2          # во сколько раз картинка крупнее, чем на экране
-GLOW = 10      # запас по краям под свечение, в точках экрана
+S = 2
+GLOW = 10
 
 
 def _cached(key, make):
