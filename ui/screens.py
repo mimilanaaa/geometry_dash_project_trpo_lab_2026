@@ -3,6 +3,7 @@ import arcade
 from ui import theme
 from ui import settings
 from ui import fx
+from ui import scale as ui_scale
 from ui import form_view
 from ui import object_view
 from ui import sounds
@@ -316,7 +317,7 @@ class CompleteView(BaseView):
         cy = self.window.height / 2
         for i, b in enumerate(self.menu.buttons):
             b.x = cx
-            b.y = cy - 120 - i * 62
+            b.y = cy - (120 + i * 62) * ui_scale.factor
 
     def on_update(self, delta_time):
         super().on_update(delta_time)
@@ -404,12 +405,13 @@ class SettingsView(BaseView):
 
     def layout(self):
         buttons = self.menu.buttons
-        total = sum(b.w for b in buttons) + 20 * (len(buttons) - 1)
+        # кнопки рисуются с масштабом окна, поэтому и раскладываем по их реальной ширине
+        total = sum(b.w * ui_scale.factor for b in buttons) + 20 * (len(buttons) - 1)
         x = self.window.width / 2 - total / 2
         for b in buttons:
-            b.x = x + b.w / 2
+            b.x = x + b.w * ui_scale.factor / 2
             b.y = self.row_y(len(self.rows) - 1) - 90
-            x += b.w + 20
+            x += b.w * ui_scale.factor + 20
 
     def row_y(self, i):
         return self.window.height / 2 + 150 - i * 66
