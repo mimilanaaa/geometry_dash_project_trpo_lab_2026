@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from ui import theme
+from ui import scale as ui_scale
 
 
 class Cache:
@@ -192,6 +193,7 @@ def soft_shadow(l, b, w, h, r, alpha=110, spread=16, dy=-10):
 
 def text(value, x, y, color, size, font=None, bold=False, anchor_x="left", anchor_y="baseline",
          width=None, multiline=False, align="left"):
+    size = size * ui_scale.factor
     font = font or theme.FONT
     key = (value, size, font, bold, anchor_x, anchor_y, width, multiline, align)
 
@@ -209,6 +211,7 @@ def text(value, x, y, color, size, font=None, bold=False, anchor_x="left", ancho
 
 
 def measure(value, size, font=None, bold=False):
+    size = size * ui_scale.factor
     font = font or theme.FONT
     key = ("m", value, size, font, bold)
     return texts.get(key, lambda: arcade.Text(value, 0, 0, (0, 0, 0), size, font_name=font, bold=bold)).content_width
@@ -288,6 +291,7 @@ def label_texture(value, size, color, outline, stroke, font, fill_to=None):
 def label(value, x, y, size, color=(255, 255, 255), outline=(0, 0, 0), anchor_x="left", anchor_y="baseline",
           alpha=255, stroke=None, font=None, fill_to=None, scale=1.0):
     """Надпись в стиле Geometry Dash: белая с чёрной обводкой. Возвращает ширину."""
+    size = size * ui_scale.factor
     if not value:
         return 0
     value = plain(value)
@@ -323,6 +327,7 @@ def plain(value):
 
 
 def label_width(value, size, stroke=None, font=None):
+    size = size * ui_scale.factor
     value = plain(value)
     if stroke is None:
         stroke = max(1.5, size * 0.11)

@@ -9,6 +9,7 @@ import arcade
 
 from core import blocks
 from ui import settings
+from ui import scale as ui_scale
 from ui.hud import Hud
 from ui.menu import FormSelectView
 from ui.track_screen import TrackLoadView
@@ -34,6 +35,9 @@ class App:
         # игра не обязана занимать весь монитор
         self.window = arcade.Window(WIDTH, HEIGHT, TITLE, fullscreen=True, resizable=True)
         self.window.set_minimum_size(960, 540)
+        # шрифты и кнопки масштабируются вместе с окном
+        ui_scale.update(self.window.width, self.window.height)
+        self.window.push_handlers(on_resize=lambda w, h: ui_scale.update(w, h))
         self.demo = demo
         self.track_view = None
         self.track_path = None

@@ -1,5 +1,6 @@
 import arcade
 from ui import theme
+from ui import scale as ui_scale
 from ui import fx
 from ui import form_view
 from ui import art
@@ -50,7 +51,7 @@ class Button:
         self.enabled = True
 
     def contains(self, px, py):
-        return abs(px - self.x) <= self.w / 2 and abs(py - self.y) <= self.h / 2
+        return abs(px - self.x) <= self.w * ui_scale.factor / 2 and abs(py - self.y) <= self.h * ui_scale.factor / 2
 
     def update(self, dt):
         target = 1.0 if (self.hot or self.focus) and self.enabled else 0.0
@@ -80,8 +81,8 @@ class Button:
             self.draw_arcade(time, k)
             return
         scale = 1 - 0.05 * self.press
-        w = self.w * scale
-        h = self.h * scale
+        w = self.w * scale * ui_scale.factor
+        h = self.h * scale * ui_scale.factor
         x = self.x
         y = self.y - 30 * (1 - k) + 4 * self.hover
         l = x - w / 2
@@ -124,8 +125,8 @@ class Button:
     def draw_arcade(self, time, k):
         """Основная тема: пухлые кнопки с обводкой, при наведении чуть увеличиваются."""
         scale = (1 + 0.07 * self.hover - 0.06 * self.press) * (0.85 + 0.15 * fx.ease_out_back(k))
-        w = self.w * scale
-        h = self.h * scale
+        w = self.w * scale * ui_scale.factor
+        h = self.h * scale * ui_scale.factor
         x = self.x
         y = self.y - 24 * (1 - k)
         l = x - w / 2
